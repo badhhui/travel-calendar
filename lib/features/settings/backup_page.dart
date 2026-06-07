@@ -147,7 +147,7 @@ class BackupPage extends ConsumerWidget {
         content: TextField(
           controller: controller,
           maxLines: 8,
-          decoration: const InputDecoration(hintText: '粘贴备份 JSON 内容'),
+          decoration: const InputDecoration(hintText: ''),
         ),
         actions: [
           TextButton(

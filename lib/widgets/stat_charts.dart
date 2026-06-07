@@ -10,9 +10,13 @@ class TrendLineChart extends StatelessWidget {
   const TrendLineChart({
     super.key,
     required this.values,
+    this.xLabelBuilder,
+    this.bottomInterval = 5,
   });
 
   final Map<int, double> values;
+  final String Function(double value, int length)? xLabelBuilder;
+  final double bottomInterval;
 
   @override
   Widget build(BuildContext context) {
@@ -60,15 +64,17 @@ class TrendLineChart extends StatelessWidget {
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              interval: 5,
+              interval: bottomInterval,
               reservedSize: 28,
               getTitlesWidget: (value, meta) {
-                final day = value.toInt();
-                if (day == 1 || day % 5 == 0 || day == values.length) {
+                final unit = value.toInt();
+                if (unit == 1 ||
+                    unit % bottomInterval == 0 ||
+                    unit == values.length) {
                   return SideTitleWidget(
                     axisSide: meta.axisSide,
                     child: Text(
-                      '5-$day',
+                      xLabelBuilder?.call(value, values.length) ?? '5-$unit',
                       style:
                           const TextStyle(color: AppColors.muted, fontSize: 12),
                     ),

@@ -126,13 +126,9 @@ class TripCalendarState {
     return items;
   }
 
-  List<TripRecord> recordsInWeek(DateTime selected) {
-    final start =
-        dayOnly(selected).subtract(Duration(days: selected.weekday % 7));
-    final end = start.add(const Duration(days: 6));
+  List<TripRecord> recordsInYear(int year) {
     final items = records.values
-        .where((record) =>
-            !record.date.isBefore(start) && !record.date.isAfter(end))
+        .where((record) => record.date.year == year)
         .toList()
       ..sort((a, b) => a.date.compareTo(b.date));
     return items;
@@ -149,6 +145,30 @@ class TripCalendarState {
       allowanceAmount:
           items.fold<double>(0, (sum, item) => sum + item.allowanceAmount),
       cityCount: cities.length,
+      projectCount: items
+          .map((record) => record.project)
+          .where((project) => project.isNotEmpty)
+          .toSet()
+          .length,
+    );
+  }
+
+  MonthlySummary summaryForYear(int year) {
+    final items = recordsInYear(year);
+    final cities = items
+        .map((record) => record.city)
+        .where((city) => city.isNotEmpty)
+        .toSet();
+    final projects = items
+        .map((record) => record.project)
+        .where((project) => project.isNotEmpty)
+        .toSet();
+    return MonthlySummary(
+      tripDays: items.length,
+      allowanceAmount:
+          items.fold<double>(0, (sum, item) => sum + item.allowanceAmount),
+      cityCount: cities.length,
+      projectCount: projects.length,
     );
   }
 
@@ -158,12 +178,24 @@ class TripCalendarState {
   List<DistributionItem> distributionByProject(DateTime month) =>
       _distribution(month, (record) => record.project);
 
+  List<DistributionItem> distributionByCityYear(int year) =>
+      _distributionForRecords(recordsInYear(year), (record) => record.city);
+
+  List<DistributionItem> distributionByProjectYear(int year) =>
+      _distributionForRecords(recordsInYear(year), (record) => record.project);
+
   List<DistributionItem> _distribution(
     DateTime month,
     String Function(TripRecord record) selector,
+  ) =>
+      _distributionForRecords(recordsInMonth(month), selector);
+
+  List<DistributionItem> _distributionForRecords(
+    List<TripRecord> source,
+    String Function(TripRecord record) selector,
   ) {
     final map = <String, List<TripRecord>>{};
-    for (final record in recordsInMonth(month)) {
+    for (final record in source) {
       final key = selector(record);
       if (key.trim().isEmpty) {
         continue;
@@ -182,12 +214,11 @@ class TripCalendarState {
     return items;
   }
 
-  Map<int, double> dailyAllowanceTrend(DateTime month) {
-    final days = DateTime(month.year, month.month + 1, 0).day;
-    final values = {for (var day = 1; day <= days; day++) day: 0.0};
-    for (final record in recordsInMonth(month)) {
-      values[record.date.day] =
-          (values[record.date.day] ?? 0) + record.allowanceAmount;
+  Map<int, double> monthlyAllowanceTrend(int year) {
+    final values = {for (var month = 1; month <= 12; month++) month: 0.0};
+    for (final record in recordsInYear(year)) {
+      values[record.date.month] =
+          (values[record.date.month] ?? 0) + record.allowanceAmount;
     }
     return values;
   }

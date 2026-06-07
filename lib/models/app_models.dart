@@ -226,7 +226,7 @@ class ProjectConfig {
       allowanceRate: (json['allowanceRate'] as num?)?.toDouble() ?? 0,
       enabled: json['enabled'] as bool? ?? true,
       reasonTemplate: json['reasonTemplate'] as String? ?? '',
-      transport: json['transport'] as String? ?? '高铁',
+      transport: json['transport'] as String? ?? '',
       hasAccommodation: json['hasAccommodation'] as bool? ?? false,
       startDate: DateTime.tryParse(json['startDate'] as String? ?? ''),
       endDate: DateTime.tryParse(json['endDate'] as String? ?? ''),
@@ -324,11 +324,13 @@ class MonthlySummary {
     required this.tripDays,
     required this.allowanceAmount,
     required this.cityCount,
+    required this.projectCount,
   });
 
   final int tripDays;
   final double allowanceAmount;
   final int cityCount;
+  final int projectCount;
 }
 
 class BatchGenerateDraft {

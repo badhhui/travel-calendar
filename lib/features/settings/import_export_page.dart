@@ -185,7 +185,7 @@ class ImportExportPage extends ConsumerWidget {
         content: TextField(
           controller: controller,
           maxLines: 8,
-          decoration: const InputDecoration(hintText: '粘贴从出差日历导出的 CSV 内容'),
+          decoration: const InputDecoration(hintText: ''),
         ),
         actions: [
           TextButton(

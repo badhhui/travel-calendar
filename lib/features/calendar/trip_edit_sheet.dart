@@ -49,11 +49,9 @@ class _TripEditSheetState extends ConsumerState<TripEditSheet> {
   void initState() {
     super.initState();
     final state = ref.read(tripControllerProvider);
-    final fallbackProject =
-        state.projects.isEmpty ? '' : state.projects.first.name;
     final record = widget.record ?? TripRecord.blank(widget.date);
     _date = record.date;
-    _project = record.project.isEmpty ? fallbackProject : record.project;
+    _project = record.project;
     final config = state.projectByName(_project);
     _cityController = TextEditingController(
       text: record.city.isEmpty ? (config?.defaultCity ?? '') : record.city,
@@ -68,19 +66,10 @@ class _TripEditSheetState extends ConsumerState<TripEditSheet> {
           ? ''
           : record.allowanceAmount.toStringAsFixed(0),
     );
-    _reasonController = TextEditingController(
-      text: record.reason.isEmpty
-          ? (config?.reasonTemplate ?? '')
-          : record.reason,
-    );
-    _transportController = TextEditingController(
-      text: record.transport.isEmpty
-          ? (config?.transport ?? '')
-          : record.transport,
-    );
+    _reasonController = TextEditingController(text: record.reason);
+    _transportController = TextEditingController(text: record.transport);
     _noteController = TextEditingController(text: record.note);
-    _hasAccommodation =
-        record.hasAccommodation || (config?.hasAccommodation ?? false);
+    _hasAccommodation = record.hasAccommodation;
   }
 
   @override
@@ -125,15 +114,20 @@ class _TripEditSheetState extends ConsumerState<TripEditSheet> {
                       IconButton(
                         tooltip: '关闭',
                         onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(Icons.close,
-                            size: 30, color: AppColors.muted),
+                        icon: const Icon(
+                          Icons.close,
+                          size: 30,
+                          color: AppColors.muted,
+                        ),
                       ),
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          '新增出差记录',
+                          widget.record == null ? '新增出差记录' : '编辑出差记录',
                           textAlign: TextAlign.center,
-                          style: TextStyle(
-                              fontSize: 20, fontWeight: FontWeight.w900),
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 48),
@@ -145,8 +139,7 @@ class _TripEditSheetState extends ConsumerState<TripEditSheet> {
                     value: dateKey(_date),
                     onTap: _pickDate,
                   ),
-                  _TextRow(
-                      label: '城市', controller: _cityController, hint: '选择出差城市'),
+                  _TextRow(label: '城市', controller: _cityController),
                   if (state.projects.isEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 2, bottom: 6),
@@ -162,12 +155,14 @@ class _TripEditSheetState extends ConsumerState<TripEditSheet> {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
                     child: DropdownButtonFormField<String>(
-                      value: _project.isEmpty ? null : _project,
+                      initialValue: _project.isEmpty ? null : _project,
                       decoration: const InputDecoration(labelText: '项目'),
                       items: [
                         for (final project in state.projects)
                           DropdownMenuItem(
-                              value: project.name, child: Text(project.name)),
+                            value: project.name,
+                            child: Text(project.name),
+                          ),
                       ],
                       onChanged: (value) {
                         if (value == null) {
@@ -183,7 +178,6 @@ class _TripEditSheetState extends ConsumerState<TripEditSheet> {
                         child: _TextRow(
                           label: '差补标准',
                           controller: _rateController,
-                          hint: '220',
                           keyboardType: TextInputType.number,
                         ),
                       ),
@@ -192,20 +186,13 @@ class _TripEditSheetState extends ConsumerState<TripEditSheet> {
                         child: _TextRow(
                           label: '差补金额',
                           controller: _amountController,
-                          hint: '自动计算',
                           keyboardType: TextInputType.number,
                         ),
                       ),
                     ],
                   ),
-                  _TextRow(
-                      label: '出差事由',
-                      controller: _reasonController,
-                      hint: '填写出差事由'),
-                  _TextRow(
-                      label: '交通工具',
-                      controller: _transportController,
-                      hint: '请选择'),
+                  _TextRow(label: '出差事由', controller: _reasonController),
+                  _TextRow(label: '交通工具', controller: _transportController),
                   _SwitchRow(
                     label: '住宿',
                     value: _hasAccommodation,
@@ -215,7 +202,6 @@ class _TripEditSheetState extends ConsumerState<TripEditSheet> {
                   _TextRow(
                     label: '备注',
                     controller: _noteController,
-                    hint: '选填',
                     maxLines: 2,
                   ),
                   const SizedBox(height: 12),
@@ -258,9 +244,6 @@ class _TripEditSheetState extends ConsumerState<TripEditSheet> {
       _cityController.text = config.defaultCity;
       _rateController.text = config.allowanceRate.toStringAsFixed(0);
       _amountController.text = config.allowanceRate.toStringAsFixed(0);
-      _reasonController.text = config.reasonTemplate;
-      _transportController.text = config.transport;
-      _hasAccommodation = config.hasAccommodation;
     });
   }
 
@@ -273,9 +256,9 @@ class _TripEditSheetState extends ConsumerState<TripEditSheet> {
           config == null ? '' : config.allowanceRate.toStringAsFixed(0);
       _amountController.text =
           config == null ? '' : config.allowanceRate.toStringAsFixed(0);
-      _reasonController.text = config?.reasonTemplate ?? '';
-      _transportController.text = config?.transport ?? '';
-      _hasAccommodation = config?.hasAccommodation ?? false;
+      _reasonController.clear();
+      _transportController.clear();
+      _hasAccommodation = false;
       _noteController.clear();
     });
   }
@@ -329,7 +312,9 @@ class _PickerRow extends StatelessWidget {
                 child: Text(
                   value,
                   style: const TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.w700),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               const Icon(Icons.chevron_right, color: AppColors.muted),
@@ -345,14 +330,12 @@ class _TextRow extends StatelessWidget {
   const _TextRow({
     required this.label,
     required this.controller,
-    required this.hint,
     this.keyboardType,
     this.maxLines = 1,
   });
 
   final String label;
   final TextEditingController controller;
-  final String hint;
   final TextInputType? keyboardType;
   final int maxLines;
 
@@ -364,7 +347,7 @@ class _TextRow extends StatelessWidget {
         controller: controller,
         keyboardType: keyboardType,
         maxLines: maxLines,
-        decoration: InputDecoration(labelText: label, hintText: hint),
+        decoration: InputDecoration(labelText: label, hintText: ''),
       ),
     );
   }
@@ -388,12 +371,15 @@ class _SwitchRow extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(label,
-                style:
-                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
           ),
-          Text(value ? '是' : '否',
-              style: const TextStyle(color: AppColors.muted, fontSize: 15)),
+          Text(
+            value ? '是' : '否',
+            style: const TextStyle(color: AppColors.muted, fontSize: 15),
+          ),
           const SizedBox(width: 8),
           Switch(value: value, onChanged: onChanged),
         ],

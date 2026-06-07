@@ -45,10 +45,17 @@ class HolidaySettingsPage extends ConsumerWidget {
             child: Column(
               children: [
                 if (official.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(18),
-                    child: Text('暂无法定节假日规则',
-                        style: TextStyle(color: AppColors.muted)),
+                  const SizedBox(
+                    width: double.infinity,
+                    child: Padding(
+                      padding: EdgeInsets.all(18),
+                      child: Center(
+                        child: Text(
+                          '暂无法定节假日规则',
+                          style: TextStyle(color: AppColors.muted),
+                        ),
+                      ),
+                    ),
                   )
                 else
                   for (var index = 0; index < official.length; index++)
@@ -65,18 +72,27 @@ class HolidaySettingsPage extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
-          const Text('自定义节假日',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+          const Text(
+            '自定义节假日',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+          ),
           const SizedBox(height: 10),
           SoftCard(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             child: Column(
               children: [
                 if (custom.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(18),
-                    child: Text('暂无自定义节假日',
-                        style: TextStyle(color: AppColors.muted)),
+                  const SizedBox(
+                    width: double.infinity,
+                    child: Padding(
+                      padding: EdgeInsets.all(18),
+                      child: Center(
+                        child: Text(
+                          '暂无自定义节假日',
+                          style: TextStyle(color: AppColors.muted),
+                        ),
+                      ),
+                    ),
                   )
                 else
                   for (var index = 0; index < custom.length; index++)
@@ -101,11 +117,14 @@ class HolidaySettingsPage extends ConsumerWidget {
               children: [
                 Icon(Icons.add_circle_outline, color: AppColors.primary),
                 SizedBox(width: 10),
-                Text('添加自定义节假日',
-                    style: TextStyle(
-                        color: AppColors.primary,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w900)),
+                Text(
+                  '添加自定义节假日',
+                  style: TextStyle(
+                    color: AppColors.primary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
               ],
             ),
           ),
@@ -115,7 +134,7 @@ class HolidaySettingsPage extends ConsumerWidget {
   }
 
   Future<void> _addCustomHoliday(BuildContext context, WidgetRef ref) async {
-    final nameController = TextEditingController(text: '自定义安排');
+    final nameController = TextEditingController();
     final range = await showDateRangePicker(
       context: context,
       firstDate: DateTime(2020),
@@ -132,14 +151,19 @@ class HolidaySettingsPage extends ConsumerWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('节假日名称'),
-        content: TextField(controller: nameController),
+        content: TextField(
+          controller: nameController,
+          decoration: const InputDecoration(hintText: ''),
+        ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('取消')),
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('取消'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('添加')),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('添加'),
+          ),
         ],
       ),
     );
@@ -201,7 +225,8 @@ class _HolidayLine extends StatelessWidget {
       children: [
         Dismissible(
           key: ValueKey(
-              '${holiday.name}-${dateKey(holiday.start)}-${dateKey(holiday.end)}'),
+            '${holiday.name}-${dateKey(holiday.start)}-${dateKey(holiday.end)}',
+          ),
           direction: DismissDirection.endToStart,
           background: Container(
             alignment: Alignment.centerRight,
@@ -223,15 +248,18 @@ class _HolidayLine extends StatelessWidget {
                     child: Text(
                       holiday.name,
                       style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w900),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                      ),
                     ),
                   ),
                   Text(
                     holiday.rangeLabel,
                     style: const TextStyle(
-                        color: AppColors.muted,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800),
+                      color: AppColors.muted,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                   const Icon(Icons.chevron_right, color: AppColors.muted),
                 ],

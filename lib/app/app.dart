@@ -11,7 +11,6 @@ import '../features/projects/projects_page.dart';
 import '../features/settings/backup_page.dart';
 import '../features/settings/holiday_settings_page.dart';
 import '../features/settings/import_export_page.dart';
-import '../features/stats/distribution_stats_page.dart';
 import '../features/stats/stats_page.dart';
 import '../models/app_models.dart';
 import '../state/trip_controller.dart';
@@ -85,20 +84,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               DateTime.now();
           return _noTransitionPage(state, TripDetailPage(date: dayOnly(date)));
         },
-      ),
-      GoRoute(
-        path: '/stats/city',
-        pageBuilder: (context, state) => _noTransitionPage(
-          state,
-          const DistributionStatsPage(kind: DistributionKind.city),
-        ),
-      ),
-      GoRoute(
-        path: '/stats/project',
-        pageBuilder: (context, state) => _noTransitionPage(
-          state,
-          const DistributionStatsPage(kind: DistributionKind.project),
-        ),
       ),
       GoRoute(
         path: '/settings/import-export',

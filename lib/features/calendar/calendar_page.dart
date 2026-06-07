@@ -6,6 +6,7 @@ import '../../models/app_models.dart';
 import '../../state/trip_controller.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
+import 'trip_edit_sheet.dart';
 
 class CalendarPage extends ConsumerWidget {
   const CalendarPage({super.key});
@@ -35,46 +36,63 @@ class CalendarPage extends ConsumerWidget {
                   return Column(
                     children: [
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           IconButton(
                             tooltip: '上个月',
                             onPressed: () => controller.focusMonth(
-                              DateTime(state.focusedDay.year,
-                                  state.focusedDay.month - 1, 1),
+                              DateTime(
+                                state.focusedDay.year,
+                                state.focusedDay.month - 1,
+                                1,
+                              ),
                             ),
-                            icon: const Icon(Icons.chevron_left,
-                                color: AppColors.muted),
+                            icon: const Icon(
+                              Icons.chevron_left,
+                              color: AppColors.muted,
+                            ),
                           ),
-                          Text(
-                            monthLabel(state.focusedDay),
-                            style: const TextStyle(
-                                fontSize: 19, fontWeight: FontWeight.w900),
+                          Expanded(
+                            child: Center(
+                              child: Text(
+                                monthLabel(state.focusedDay),
+                                style: const TextStyle(
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
                           ),
                           IconButton(
                             tooltip: '下个月',
                             onPressed: () => controller.focusMonth(
-                              DateTime(state.focusedDay.year,
-                                  state.focusedDay.month + 1, 1),
+                              DateTime(
+                                state.focusedDay.year,
+                                state.focusedDay.month + 1,
+                                1,
+                              ),
                             ),
-                            icon: const Icon(Icons.chevron_right,
-                                color: AppColors.muted),
+                            icon: const Icon(
+                              Icons.chevron_right,
+                              color: AppColors.muted,
+                            ),
                           ),
-                          const Spacer(),
                           OutlinedButton(
                             style: OutlinedButton.styleFrom(
                               foregroundColor: AppColors.primary,
                               side: const BorderSide(color: AppColors.primary),
                               visualDensity: VisualDensity.compact,
                               shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12)),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
                             ),
                             onPressed: () {
                               final today = dayOnly(DateTime.now());
                               controller.selectDay(today, today);
                             },
-                            child: const Text('今',
-                                style: TextStyle(fontWeight: FontWeight.w800)),
+                            child: const Text(
+                              '今',
+                              style: TextStyle(fontWeight: FontWeight.w800),
+                            ),
                           ),
                         ],
                       ),
@@ -96,20 +114,26 @@ class CalendarPage extends ConsumerWidget {
                           return record == null ? const [] : [record];
                         },
                         onDaySelected: (selectedDay, focusedDay) {
+                          if (selectedDay.month != state.focusedDay.month ||
+                              selectedDay.year != state.focusedDay.year) {
+                            return;
+                          }
                           controller.selectDay(selectedDay, focusedDay);
                         },
                         onPageChanged: controller.focusMonth,
                         daysOfWeekStyle: const DaysOfWeekStyle(
                           weekdayStyle: TextStyle(
-                              color: AppColors.muted,
-                              fontWeight: FontWeight.w800),
+                            color: AppColors.muted,
+                            fontWeight: FontWeight.w800,
+                          ),
                           weekendStyle: TextStyle(
-                              color: AppColors.muted,
-                              fontWeight: FontWeight.w800),
+                            color: AppColors.muted,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                         calendarStyle: const CalendarStyle(
                           markersMaxCount: 0,
-                          outsideDaysVisible: true,
+                          outsideDaysVisible: false,
                         ),
                         calendarBuilders: CalendarBuilders(
                           defaultBuilder: (context, day, focusedDay) =>
@@ -119,7 +143,7 @@ class CalendarPage extends ConsumerWidget {
                           selectedBuilder: (context, day, focusedDay) =>
                               _CalendarDayCell(day: day, selected: true),
                           outsideBuilder: (context, day, focusedDay) =>
-                              _CalendarDayCell(day: day, outside: true),
+                              const SizedBox.shrink(),
                         ),
                       ),
                       const Spacer(),
@@ -151,97 +175,98 @@ class _CalendarDayCell extends ConsumerWidget {
     required this.day,
     this.selected = false,
     this.isToday = false,
-    this.outside = false,
   });
 
   final DateTime day;
   final bool selected;
   final bool isToday;
-  final bool outside;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(tripControllerProvider);
     final record = state.recordOn(day);
     final holiday = state.holidayOn(day);
-    final weekend =
-        day.weekday == DateTime.saturday || day.weekday == DateTime.sunday;
-    final muted = outside ? AppColors.slate : AppColors.text;
-    final dayColor = selected
-        ? Colors.white
-        : (holiday?.isOfficial == true || weekend ? AppColors.holiday : muted);
+    final dayColor = selected ? Colors.white : AppColors.text;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.start,
-        children: [
-          Container(
-            width: selected ? 34 : null,
-            height: 34,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: selected ? AppColors.primary : Colors.transparent,
-              shape: selected ? BoxShape.circle : BoxShape.rectangle,
-              border: isToday && !selected
-                  ? Border.all(color: AppColors.primary, width: 1.2)
-                  : null,
-            ),
-            child: Text(
-              '${day.day}',
-              style: TextStyle(
-                color: dayColor,
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ),
-          if (holiday != null && !outside)
-            Text(
-              holiday.start.day == day.day ? holiday.name : '休',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color:
-                    holiday.isOfficial ? AppColors.holiday : AppColors.success,
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
-              ),
-            )
-          else if (record != null)
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onDoubleTap: () => showTripEditSheet(
+        context,
+        date: day,
+        record: record,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.start,
+          children: [
             Container(
-              margin: const EdgeInsets.only(top: 2),
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-              constraints: const BoxConstraints(maxWidth: 50),
+              width: selected ? 34 : null,
+              height: 34,
+              alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: AppColors.primarySoft,
-                borderRadius: BorderRadius.circular(7),
+                color: selected ? AppColors.primary : Colors.transparent,
+                shape: selected ? BoxShape.circle : BoxShape.rectangle,
+                border: isToday && !selected
+                    ? Border.all(color: AppColors.primary, width: 1.2)
+                    : null,
               ),
               child: Text(
-                record.city,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.primary,
-                  fontSize: 10,
+                '${day.day}',
+                style: TextStyle(
+                  color: dayColor,
+                  fontSize: 18,
                   fontWeight: FontWeight.w900,
                 ),
               ),
-            )
-          else
-            const SizedBox(height: 14),
-          const SizedBox(height: 2),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (record != null) _TinyDot(color: AppColors.primary),
-              if (holiday != null && !holiday.isOfficial) ...[
-                const SizedBox(width: 4),
-                const _TinyDot(color: AppColors.success),
+            ),
+            if (holiday != null)
+              Text(
+                holiday.start.day == day.day ? holiday.name : '休',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color:
+                      holiday.isOfficial ? AppColors.muted : AppColors.success,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                ),
+              )
+            else if (record != null)
+              Container(
+                margin: const EdgeInsets.only(top: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                constraints: const BoxConstraints(maxWidth: 50),
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                child: Text(
+                  record.city,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.primary,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              )
+            else
+              const SizedBox(height: 14),
+            const SizedBox(height: 2),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (record != null) const _TinyDot(color: AppColors.primary),
+                if (holiday != null && !holiday.isOfficial) ...[
+                  const SizedBox(width: 4),
+                  const _TinyDot(color: AppColors.success),
+                ],
               ],
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -274,15 +299,19 @@ class _MonthSummaryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('本月汇总',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+          const Text(
+            '本月汇总',
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+          ),
           const SizedBox(height: 12),
           Row(
             children: [
               _SummaryTile(label: '出差天数', value: '${summary.tripDays}天'),
               const SizedBox(width: 10),
               _SummaryTile(
-                  label: '差补金额', value: money(summary.allowanceAmount)),
+                label: '差补金额',
+                value: money(summary.allowanceAmount),
+              ),
               const SizedBox(width: 10),
               _SummaryTile(label: '覆盖城市', value: '${summary.cityCount}个'),
             ],
@@ -314,9 +343,13 @@ class _SummaryTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label,
-                style: const TextStyle(
-                    color: AppColors.muted, fontWeight: FontWeight.w700)),
+            Text(
+              label,
+              style: const TextStyle(
+                color: AppColors.muted,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
             const SizedBox(height: 6),
             FittedBox(
               alignment: Alignment.centerLeft,

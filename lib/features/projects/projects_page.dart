@@ -29,13 +29,16 @@ class ProjectsPage extends ConsumerWidget {
                 children: [
                   const CircleIcon(icon: Icons.work_outline, size: 56),
                   const SizedBox(height: 14),
-                  const Text('还没有项目',
-                      style:
-                          TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                  const Text(
+                    '还没有项目',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                  ),
                   const SizedBox(height: 8),
-                  const Text('先建立项目配置，之后就能按项目批量生成出差记录。',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: AppColors.muted)),
+                  const Text(
+                    '建立项目后，可按日期范围自动生成出差记录。',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.muted),
+                  ),
                   const SizedBox(height: 16),
                   PrimaryButton(
                     label: '新增项目',
@@ -93,7 +96,9 @@ class _ProjectCard extends StatelessWidget {
                 child: Text(
                   project.name,
                   style: const TextStyle(
-                      fontSize: 21, fontWeight: FontWeight.w900),
+                    fontSize: 21,
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
               ),
               Switch(value: project.enabled, onChanged: onToggle),
@@ -160,11 +165,14 @@ class _ProjectLine extends StatelessWidget {
               children: [
                 Icon(icon, color: AppColors.primary, size: 28),
                 const SizedBox(width: 16),
-                Text(label,
-                    style: const TextStyle(
-                        color: AppColors.muted,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700)),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: AppColors.muted,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 const Spacer(),
                 Flexible(
                   child: Text(
@@ -173,7 +181,9 @@ class _ProjectLine extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.w800),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
                 const Icon(Icons.chevron_right, color: AppColors.muted),
@@ -200,20 +210,16 @@ class _ProjectEditSheetState extends ConsumerState<_ProjectEditSheet> {
   late final TextEditingController _nameController;
   late final TextEditingController _cityController;
   late final TextEditingController _rateController;
-  late final TextEditingController _reasonController;
-  late final TextEditingController _transportController;
   bool _enabled = true;
-  bool _hasAccommodation = false;
   DateTimeRange? _dateRange;
   bool _avoidHolidays = true;
 
   @override
   void initState() {
     super.initState();
-    final state = ref.read(tripControllerProvider);
     final project = widget.project ??
-        ProjectConfig(
-          name: '项目${state.projects.length + 1}',
+        const ProjectConfig(
+          name: '',
           defaultCity: '',
           allowanceRate: 0,
           enabled: true,
@@ -223,12 +229,12 @@ class _ProjectEditSheetState extends ConsumerState<_ProjectEditSheet> {
         );
     _nameController = TextEditingController(text: project.name);
     _cityController = TextEditingController(text: project.defaultCity);
-    _rateController =
-        TextEditingController(text: project.allowanceRate.toStringAsFixed(0));
-    _reasonController = TextEditingController(text: project.reasonTemplate);
-    _transportController = TextEditingController(text: project.transport);
+    _rateController = TextEditingController(
+      text: project.allowanceRate == 0
+          ? ''
+          : project.allowanceRate.toStringAsFixed(0),
+    );
     _enabled = project.enabled;
-    _hasAccommodation = project.hasAccommodation;
     if (project.startDate != null && project.endDate != null) {
       _dateRange = DateTimeRange(
         start: project.startDate!,
@@ -243,8 +249,6 @@ class _ProjectEditSheetState extends ConsumerState<_ProjectEditSheet> {
     _nameController.dispose();
     _cityController.dispose();
     _rateController.dispose();
-    _reasonController.dispose();
-    _transportController.dispose();
     super.dispose();
   }
 
@@ -276,40 +280,37 @@ class _ProjectEditSheetState extends ConsumerState<_ProjectEditSheet> {
                   Text(
                     widget.project == null ? '新增项目' : '编辑项目',
                     style: const TextStyle(
-                        fontSize: 20, fontWeight: FontWeight.w900),
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
                   const SizedBox(height: 14),
                   _Field(label: '项目名称', controller: _nameController),
                   _Field(label: '默认城市', controller: _cityController),
                   _Field(
-                      label: '差补标准',
-                      controller: _rateController,
-                      keyboardType: TextInputType.number),
+                    label: '差补标准',
+                    controller: _rateController,
+                    keyboardType: TextInputType.number,
+                  ),
                   _ProjectDateRangeRow(
                     range: _dateRange,
                     onTap: _pickDateRange,
                   ),
-                  _Field(label: '事由模板', controller: _reasonController),
-                  _Field(label: '交通工具', controller: _transportController),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('启用项目',
-                        style: TextStyle(fontWeight: FontWeight.w800)),
+                    title: const Text(
+                      '启用项目',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
                     value: _enabled,
                     onChanged: (value) => setState(() => _enabled = value),
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('默认住宿',
-                        style: TextStyle(fontWeight: FontWeight.w800)),
-                    value: _hasAccommodation,
-                    onChanged: (value) =>
-                        setState(() => _hasAccommodation = value),
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('排除节假日',
-                        style: TextStyle(fontWeight: FontWeight.w800)),
+                    title: const Text(
+                      '排除节假日',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
                     subtitle: const Text('创建项目时自动生成记录会跳过节假日'),
                     value: _avoidHolidays,
                     onChanged: (value) =>
@@ -346,9 +347,9 @@ class _ProjectEditSheetState extends ConsumerState<_ProjectEditSheet> {
       defaultCity: _cityController.text.trim(),
       allowanceRate: double.tryParse(_rateController.text.trim()) ?? 0,
       enabled: _enabled,
-      reasonTemplate: _reasonController.text.trim(),
-      transport: _transportController.text.trim(),
-      hasAccommodation: _hasAccommodation,
+      reasonTemplate: '',
+      transport: '',
+      hasAccommodation: false,
       startDate: _dateRange?.start,
       endDate: _dateRange?.end,
       avoidHolidays: _avoidHolidays,
@@ -365,9 +366,9 @@ class _ProjectEditSheetState extends ConsumerState<_ProjectEditSheet> {
             end: _dateRange!.end,
             weekdays: const {1, 2, 3, 4, 5, 6, 7},
             allowanceRate: project.allowanceRate,
-            reason: project.reasonTemplate,
-            transport: project.transport,
-            hasAccommodation: project.hasAccommodation,
+            reason: '',
+            transport: '',
+            hasAccommodation: false,
             avoidHolidays: project.avoidHolidays,
           ),
         );
@@ -396,7 +397,7 @@ class _ProjectEditSheetState extends ConsumerState<_ProjectEditSheet> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('删除项目'),
-        content: const Text('删除项目不会删除已有出差记录，但之后不能继续用它批量生成。'),
+        content: const Text('删除项目不会删除已有出差记录，但之后不能继续使用它自动生成记录。'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -474,7 +475,7 @@ class _Field extends StatelessWidget {
       child: TextField(
         controller: controller,
         keyboardType: keyboardType,
-        decoration: InputDecoration(labelText: label),
+        decoration: InputDecoration(labelText: label, hintText: ''),
       ),
     );
   }
