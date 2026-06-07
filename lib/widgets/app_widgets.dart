@@ -101,6 +101,171 @@ class SoftCard extends StatelessWidget {
   }
 }
 
+class AppDialogFrame extends StatelessWidget {
+  const AppDialogFrame({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.child,
+    this.iconColor = AppColors.primary,
+    this.iconBackground = AppColors.primarySoft,
+    this.actions = const [],
+  });
+
+  final IconData icon;
+  final String title;
+  final Widget child;
+  final Color iconColor;
+  final Color iconBackground;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 28),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(22, 24, 22, 18),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircleIcon(
+              icon: icon,
+              color: iconColor,
+              background: iconBackground,
+              size: 64,
+            ),
+            const SizedBox(height: 14),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 14),
+            child,
+            if (actions.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              Row(children: actions),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Future<bool> showAppConfirmDialog(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String confirmLabel,
+  String cancelLabel = '取消',
+  IconData icon = Icons.info_outline,
+  bool danger = false,
+}) async {
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (context) => AppDialogFrame(
+      icon: icon,
+      title: title,
+      iconColor: danger ? AppColors.danger : AppColors.primary,
+      iconBackground: danger ? const Color(0xFFFFEEEE) : AppColors.primarySoft,
+      child: Text(
+        message,
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: AppColors.muted, height: 1.45),
+      ),
+      actions: [
+        Expanded(
+          child: GhostButton(
+            label: cancelLabel,
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: danger
+              ? FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.danger,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(0, 50),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  onPressed: () => Navigator.of(context).pop(true),
+                  child: Text(confirmLabel),
+                )
+              : PrimaryButton(
+                  label: confirmLabel,
+                  onPressed: () => Navigator.of(context).pop(true),
+                ),
+        ),
+      ],
+    ),
+  );
+  return result == true;
+}
+
+Future<int?> showAppYearPicker(
+  BuildContext context, {
+  required int initialYear,
+  int firstYear = 2020,
+  int lastYear = 2035,
+  String title = '选择年份',
+}) {
+  return showDialog<int>(
+    context: context,
+    builder: (context) {
+      final years = [for (var year = firstYear; year <= lastYear; year++) year];
+      return AppDialogFrame(
+        icon: Icons.calendar_month,
+        title: title,
+        child: SizedBox(
+          height: 280,
+          child: GridView.builder(
+            shrinkWrap: true,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 2.1,
+            ),
+            itemCount: years.length,
+            itemBuilder: (context, index) {
+              final year = years[index];
+              final selected = year == initialYear;
+              return OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  backgroundColor:
+                      selected ? AppColors.primary : Colors.transparent,
+                  foregroundColor: selected ? Colors.white : AppColors.text,
+                  side: BorderSide(
+                    color: selected ? AppColors.primary : AppColors.border,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                onPressed: () => Navigator.of(context).pop(year),
+                child: Text(
+                  '$year',
+                  style: const TextStyle(fontWeight: FontWeight.w900),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+    },
+  );
+}
+
 class CircleIcon extends StatelessWidget {
   const CircleIcon({
     super.key,
@@ -403,34 +568,6 @@ class StatusBadge extends StatelessWidget {
         style:
             TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 12),
       ),
-    );
-  }
-}
-
-class LegendDot extends StatelessWidget {
-  const LegendDot({
-    super.key,
-    required this.color,
-    required this.label,
-  });
-
-  final Color color;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 7,
-          height: 7,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 7),
-        Text(label,
-            style: const TextStyle(color: AppColors.muted, fontSize: 12)),
-      ],
     );
   }
 }

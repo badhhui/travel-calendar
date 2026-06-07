@@ -147,17 +147,6 @@ class CalendarPage extends ConsumerWidget {
                         ),
                       ),
                       const Spacer(),
-                      const Divider(height: 10),
-                      const Wrap(
-                        spacing: 14,
-                        runSpacing: 6,
-                        children: [
-                          LegendDot(color: AppColors.primary, label: '出差'),
-                          LegendDot(color: Color(0xFF48C11F), label: '节假日'),
-                          LegendDot(color: Color(0xFF59BDEB), label: '项目'),
-                          LegendDot(color: AppColors.purple, label: '备注'),
-                        ],
-                      ),
                     ],
                   );
                 },
@@ -190,7 +179,7 @@ class _CalendarDayCell extends ConsumerWidget {
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onDoubleTap: () => showTripEditSheet(
+      onLongPress: () => showTripEditSheet(
         context,
         date: day,
         record: record,

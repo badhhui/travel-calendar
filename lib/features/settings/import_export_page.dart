@@ -34,9 +34,10 @@ class ImportExportPage extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('导出数据',
-                    style:
-                        TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                const Text(
+                  '导出数据',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                ),
                 const SizedBox(height: 8),
                 SettingRow(
                   icon: Icons.table_chart,
@@ -60,9 +61,10 @@ class ImportExportPage extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('导入数据',
-                    style:
-                        TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                const Text(
+                  '导入数据',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                ),
                 const SizedBox(height: 8),
                 SettingRow(
                   icon: Icons.table_chart,
@@ -73,7 +75,7 @@ class ImportExportPage extends ConsumerWidget {
                 SettingRow(
                   icon: Icons.description,
                   title: '从 CSV 导入',
-                  subtitle: '从 CSV 文本导入出差数据',
+                  subtitle: '从 CSV 文件导入出差数据',
                   onTap: () => _importCsv(context, ref),
                   showDivider: false,
                 ),
@@ -95,7 +97,9 @@ class ImportExportPage extends ConsumerWidget {
   }
 
   Future<void> _exportExcel(
-      BuildContext context, TripCalendarState state) async {
+    BuildContext context,
+    TripCalendarState state,
+  ) async {
     final records = state.recordsInMonth(state.focusedDay);
     final bytes = TripImportExportService.toExcelBytes(records);
     await _shareBytes(
@@ -128,8 +132,10 @@ class ImportExportPage extends ConsumerWidget {
     final dir = await getTemporaryDirectory();
     final file = File('${dir.path}${Platform.pathSeparator}$fileName');
     await file.writeAsBytes(bytes, flush: true);
-    await Share.shareXFiles([XFile(file.path, mimeType: mimeType)],
-        text: '出差日历导出');
+    await Share.shareXFiles(
+      [XFile(file.path, mimeType: mimeType)],
+      text: '出差日历导出',
+    );
     if (context.mounted) {
       _toast(context, '$fileName 已准备分享');
     }
@@ -180,20 +186,28 @@ class ImportExportPage extends ConsumerWidget {
     final controller = TextEditingController();
     final imported = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('粘贴 CSV'),
-        content: TextField(
+      builder: (context) => AppDialogFrame(
+        icon: Icons.description,
+        title: '粘贴 CSV',
+        child: TextField(
           controller: controller,
           maxLines: 8,
           decoration: const InputDecoration(hintText: ''),
         ),
         actions: [
-          TextButton(
+          Expanded(
+            child: GhostButton(
+              label: '取消',
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('取消')),
-          FilledButton(
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: PrimaryButton(
+              label: '导入',
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('导入')),
+            ),
+          ),
         ],
       ),
     );
@@ -214,14 +228,21 @@ class ImportExportPage extends ConsumerWidget {
   void _showGuide(BuildContext context) {
     showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('导入导出说明'),
-        content: const Text(
-            'CSV 可用于快速迁移和核对；Excel/file_picker/share_plus 依赖已接入，安装 Flutter SDK 后可继续接入系统文件选择和分享。'),
+      builder: (context) => AppDialogFrame(
+        icon: Icons.menu_book_outlined,
+        title: '导入导出说明',
+        child: const Text(
+          'CSV 适合快速迁移和核对；Excel 适合分享、报销留档和表格整理。导入时会按日期覆盖同一天的出差记录。',
+          textAlign: TextAlign.center,
+          style: TextStyle(height: 1.45),
+        ),
         actions: [
-          FilledButton(
+          Expanded(
+            child: PrimaryButton(
+              label: '知道了',
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('知道了')),
+            ),
+          ),
         ],
       ),
     );

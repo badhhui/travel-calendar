@@ -40,10 +40,7 @@ class _TripEditSheetState extends ConsumerState<TripEditSheet> {
   late final TextEditingController _cityController;
   late final TextEditingController _rateController;
   late final TextEditingController _amountController;
-  late final TextEditingController _reasonController;
-  late final TextEditingController _transportController;
   late final TextEditingController _noteController;
-  bool _hasAccommodation = false;
 
   @override
   void initState() {
@@ -66,10 +63,7 @@ class _TripEditSheetState extends ConsumerState<TripEditSheet> {
           ? ''
           : record.allowanceAmount.toStringAsFixed(0),
     );
-    _reasonController = TextEditingController(text: record.reason);
-    _transportController = TextEditingController(text: record.transport);
     _noteController = TextEditingController(text: record.note);
-    _hasAccommodation = record.hasAccommodation;
   }
 
   @override
@@ -77,8 +71,6 @@ class _TripEditSheetState extends ConsumerState<TripEditSheet> {
     _cityController.dispose();
     _rateController.dispose();
     _amountController.dispose();
-    _reasonController.dispose();
-    _transportController.dispose();
     _noteController.dispose();
     super.dispose();
   }
@@ -191,20 +183,31 @@ class _TripEditSheetState extends ConsumerState<TripEditSheet> {
                       ),
                     ],
                   ),
-                  _TextRow(label: '出差事由', controller: _reasonController),
-                  _TextRow(label: '交通工具', controller: _transportController),
-                  _SwitchRow(
-                    label: '住宿',
-                    value: _hasAccommodation,
-                    onChanged: (value) =>
-                        setState(() => _hasAccommodation = value),
-                  ),
                   _TextRow(
                     label: '备注',
                     controller: _noteController,
                     maxLines: 2,
                   ),
                   const SizedBox(height: 12),
+                  if (widget.record != null) ...[
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(double.infinity, 50),
+                        foregroundColor: AppColors.danger,
+                        side: const BorderSide(color: AppColors.border),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        textStyle: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      onPressed: _delete,
+                      child: const Text('删除当天记录'),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   Row(
                     children: [
                       Expanded(
@@ -256,9 +259,6 @@ class _TripEditSheetState extends ConsumerState<TripEditSheet> {
           config == null ? '' : config.allowanceRate.toStringAsFixed(0);
       _amountController.text =
           config == null ? '' : config.allowanceRate.toStringAsFixed(0);
-      _reasonController.clear();
-      _transportController.clear();
-      _hasAccommodation = false;
       _noteController.clear();
     });
   }
@@ -272,9 +272,9 @@ class _TripEditSheetState extends ConsumerState<TripEditSheet> {
       project: _project,
       allowanceRate: rate,
       allowanceAmount: amount,
-      reason: _reasonController.text.trim(),
-      transport: _transportController.text.trim(),
-      hasAccommodation: _hasAccommodation,
+      reason: '',
+      transport: '',
+      hasAccommodation: false,
       note: _noteController.text.trim(),
       status: widget.record?.status ??
           (_date.isBefore(dayOnly(DateTime.now()))
@@ -283,6 +283,21 @@ class _TripEditSheetState extends ConsumerState<TripEditSheet> {
     );
     ref.read(tripControllerProvider.notifier).saveRecord(record);
     Navigator.of(context).pop();
+  }
+
+  Future<void> _delete() async {
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: '删除记录',
+      message: '删除后将从日历和统计中移除当天出差记录。',
+      confirmLabel: '删除',
+      icon: Icons.delete_outline,
+      danger: true,
+    );
+    if (confirmed && mounted) {
+      ref.read(tripControllerProvider.notifier).deleteRecord(_date);
+      Navigator.of(context).pop();
+    }
   }
 }
 
@@ -348,41 +363,6 @@ class _TextRow extends StatelessWidget {
         keyboardType: keyboardType,
         maxLines: maxLines,
         decoration: InputDecoration(labelText: label, hintText: ''),
-      ),
-    );
-  }
-}
-
-class _SwitchRow extends StatelessWidget {
-  const _SwitchRow({
-    required this.label,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final String label;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-            ),
-          ),
-          Text(
-            value ? '是' : '否',
-            style: const TextStyle(color: AppColors.muted, fontSize: 15),
-          ),
-          const SizedBox(width: 8),
-          Switch(value: value, onChanged: onChanged),
-        ],
       ),
     );
   }

@@ -37,22 +37,31 @@ class BackupPage extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('本地备份',
-                              style: TextStyle(
-                                  fontSize: 20, fontWeight: FontWeight.w900)),
+                          const Text(
+                            '本地备份',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
                           const SizedBox(height: 12),
-                          const Text('上次备份时间',
-                              style: TextStyle(
-                                  color: AppColors.muted,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700)),
+                          const Text(
+                            '上次备份时间',
+                            style: TextStyle(
+                              color: AppColors.muted,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                           const SizedBox(height: 6),
                           Text(
                             last == null
                                 ? '暂无备份'
                                 : _formatBackupTime(last.time),
                             style: const TextStyle(
-                                fontSize: 18, fontWeight: FontWeight.w800),
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ],
                       ),
@@ -85,9 +94,13 @@ class BackupPage extends ConsumerWidget {
                     children: [
                       CircleIcon(icon: Icons.restore, size: 46),
                       SizedBox(width: 16),
-                      Text('恢复数据',
-                          style: TextStyle(
-                              fontSize: 18, fontWeight: FontWeight.w900)),
+                      Text(
+                        '恢复数据',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -117,15 +130,19 @@ class BackupPage extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('清除所有数据',
-                          style: TextStyle(
-                              color: AppColors.danger,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900)),
+                      Text(
+                        '清除所有数据',
+                        style: TextStyle(
+                          color: AppColors.danger,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
                       SizedBox(height: 6),
-                      Text('将永久删除所有数据且无法恢复，请谨慎操作。',
-                          style:
-                              TextStyle(color: AppColors.muted, fontSize: 13)),
+                      Text(
+                        '将永久删除所有数据且无法恢复，请谨慎操作。',
+                        style: TextStyle(color: AppColors.muted, fontSize: 13),
+                      ),
                     ],
                   ),
                 ),
@@ -142,20 +159,28 @@ class BackupPage extends ConsumerWidget {
     final controller = TextEditingController();
     final imported = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('粘贴备份 JSON'),
-        content: TextField(
+      builder: (context) => AppDialogFrame(
+        icon: Icons.restore,
+        title: '粘贴备份 JSON',
+        child: TextField(
           controller: controller,
           maxLines: 8,
           decoration: const InputDecoration(hintText: ''),
         ),
         actions: [
-          TextButton(
+          Expanded(
+            child: GhostButton(
+              label: '取消',
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('取消')),
-          FilledButton(
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: PrimaryButton(
+              label: '恢复',
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('恢复')),
+            ),
+          ),
         ],
       ),
     );
@@ -166,22 +191,15 @@ class BackupPage extends ConsumerWidget {
   }
 
   Future<void> _confirmClear(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('清除所有数据'),
-        content: const Text('该操作不可恢复。确认继续吗？'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('取消')),
-          FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('清除')),
-        ],
-      ),
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: '清除所有数据',
+      message: '该操作不可恢复。确认继续吗？',
+      confirmLabel: '清除',
+      icon: Icons.delete_outline,
+      danger: true,
     );
-    if (confirmed == true && context.mounted) {
+    if (confirmed && context.mounted) {
       ref.read(tripControllerProvider.notifier).clearAll();
       _toast(context, '已清除所有记录');
     }

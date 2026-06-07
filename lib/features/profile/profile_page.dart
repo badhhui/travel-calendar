@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../state/trip_controller.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
 
@@ -29,6 +30,13 @@ class ProfilePage extends ConsumerWidget {
             child: Column(
               children: [
                 SettingRow(
+                  icon: Icons.currency_yen,
+                  title: '默认差补',
+                  subtitle:
+                      '${ref.watch(tripControllerProvider).defaultAllowanceRate.toStringAsFixed(0)} 元/天',
+                  onTap: () => _showDefaultAllowanceDialog(context, ref),
+                ),
+                SettingRow(
                   icon: Icons.calendar_month,
                   title: '节假日设置',
                   onTap: () => context.push('/settings/holidays'),
@@ -55,6 +63,53 @@ class ProfilePage extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _showDefaultAllowanceDialog(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final state = ref.read(tripControllerProvider);
+    final controller = TextEditingController(
+      text: state.defaultAllowanceRate.toStringAsFixed(0),
+    );
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AppDialogFrame(
+        icon: Icons.currency_yen,
+        title: '默认差补',
+        child: TextField(
+          controller: controller,
+          keyboardType: TextInputType.number,
+          textAlign: TextAlign.center,
+          decoration: const InputDecoration(
+            labelText: '元/天',
+            hintText: '',
+          ),
+        ),
+        actions: [
+          Expanded(
+            child: GhostButton(
+              label: '取消',
+              onPressed: () => Navigator.of(context).pop(false),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: PrimaryButton(
+              label: '保存',
+              onPressed: () => Navigator.of(context).pop(true),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      final value = double.tryParse(controller.text.trim()) ?? 210;
+      ref.read(tripControllerProvider.notifier).updateDefaultAllowanceRate(
+            value <= 0 ? 210 : value,
+          );
+    }
   }
 
   void _showAbout(BuildContext context) {

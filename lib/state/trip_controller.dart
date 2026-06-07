@@ -19,6 +19,7 @@ class TripCalendarState {
     required this.onboarded,
     required this.selectedDay,
     required this.focusedDay,
+    required this.defaultAllowanceRate,
     required this.records,
     required this.projects,
     required this.holidays,
@@ -28,6 +29,7 @@ class TripCalendarState {
   final bool onboarded;
   final DateTime selectedDay;
   final DateTime focusedDay;
+  final double defaultAllowanceRate;
   final Map<String, TripRecord> records;
   final List<ProjectConfig> projects;
   final List<HolidayRule> holidays;
@@ -39,6 +41,7 @@ class TripCalendarState {
       onboarded: false,
       selectedDay: today,
       focusedDay: today,
+      defaultAllowanceRate: 210,
       records: const {},
       projects: const [],
       holidays: [
@@ -93,6 +96,7 @@ class TripCalendarState {
     bool? onboarded,
     DateTime? selectedDay,
     DateTime? focusedDay,
+    double? defaultAllowanceRate,
     Map<String, TripRecord>? records,
     List<ProjectConfig>? projects,
     List<HolidayRule>? holidays,
@@ -102,6 +106,7 @@ class TripCalendarState {
       onboarded: onboarded ?? this.onboarded,
       selectedDay: selectedDay ?? this.selectedDay,
       focusedDay: focusedDay ?? this.focusedDay,
+      defaultAllowanceRate: defaultAllowanceRate ?? this.defaultAllowanceRate,
       records: records ?? this.records,
       projects: projects ?? this.projects,
       holidays: holidays ?? this.holidays,
@@ -227,6 +232,7 @@ class TripCalendarState {
         'onboarded': onboarded,
         'selectedDay': dateKey(selectedDay),
         'focusedDay': dateKey(focusedDay),
+        'defaultAllowanceRate': defaultAllowanceRate,
         'records': records.values.map((record) => record.toJson()).toList(),
         'projects': projects.map((project) => project.toJson()).toList(),
         'holidays': holidays.map((holiday) => holiday.toJson()).toList(),
@@ -244,6 +250,8 @@ class TripCalendarState {
           DateTime.now(),
       focusedDay: DateTime.tryParse(json['focusedDay'] as String? ?? '') ??
           DateTime.now(),
+      defaultAllowanceRate:
+          (json['defaultAllowanceRate'] as num?)?.toDouble() ?? 210,
       records: {for (final item in records) dateKey(item.date): item},
       projects: (json['projects'] as List<dynamic>? ?? [])
           .whereType<Map<String, dynamic>>()
@@ -344,6 +352,11 @@ class TripController extends StateNotifier<TripCalendarState> {
           if (project.name != name) project,
       ],
     );
+    _persist();
+  }
+
+  void updateDefaultAllowanceRate(double value) {
+    state = state.copyWith(defaultAllowanceRate: value);
     _persist();
   }
 

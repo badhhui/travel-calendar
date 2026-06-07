@@ -124,17 +124,14 @@ class StatsPage extends ConsumerWidget {
     WidgetRef ref,
     int year,
   ) async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime(year),
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2035),
-      initialDatePickerMode: DatePickerMode.year,
+    final picked = await showAppYearPicker(
+      context,
+      initialYear: year,
     );
     if (picked != null) {
       ref
           .read(tripControllerProvider.notifier)
-          .focusMonth(DateTime(picked.year, 1, 1));
+          .focusMonth(DateTime(picked, 1, 1));
     }
   }
 }

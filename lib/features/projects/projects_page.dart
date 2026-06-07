@@ -217,11 +217,12 @@ class _ProjectEditSheetState extends ConsumerState<_ProjectEditSheet> {
   @override
   void initState() {
     super.initState();
+    final state = ref.read(tripControllerProvider);
     final project = widget.project ??
-        const ProjectConfig(
+        ProjectConfig(
           name: '',
           defaultCity: '',
-          allowanceRate: 0,
+          allowanceRate: state.defaultAllowanceRate,
           enabled: true,
           reasonTemplate: '',
           transport: '',
@@ -393,24 +394,15 @@ class _ProjectEditSheetState extends ConsumerState<_ProjectEditSheet> {
   }
 
   Future<void> _delete() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('删除项目'),
-        content: const Text('删除项目不会删除已有出差记录，但之后不能继续使用它自动生成记录。'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('删除'),
-          ),
-        ],
-      ),
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: '删除项目',
+      message: '删除项目不会删除已有出差记录，但之后不能继续使用它自动生成记录。',
+      confirmLabel: '删除',
+      icon: Icons.delete_outline,
+      danger: true,
     );
-    if (confirmed == true && mounted) {
+    if (confirmed && mounted) {
       ref
           .read(tripControllerProvider.notifier)
           .deleteProject(widget.project!.name);
