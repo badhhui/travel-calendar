@@ -19,11 +19,6 @@ class StatsPage extends ConsumerWidget {
     final cityItems = state.distributionByCity(month);
     return AppPage(
       title: '统计总览',
-      leading: IconButton(
-        tooltip: '返回日历',
-        onPressed: () => context.go('/calendar'),
-        icon: const Icon(Icons.chevron_left),
-      ),
       actions: [
         IconButton(
           tooltip: '筛选',

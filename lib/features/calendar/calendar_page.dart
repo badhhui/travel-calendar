@@ -18,11 +18,6 @@ class CalendarPage extends ConsumerWidget {
     final summary = state.summaryForMonth(state.focusedDay);
     return AppPage(
       title: state.isWeekView ? '日历总览（周视图）' : '日历总览（月视图）',
-      leading: IconButton(
-        tooltip: '菜单',
-        onPressed: () => context.go('/profile'),
-        icon: const Icon(Icons.menu),
-      ),
       actions: [
         IconButton(
           tooltip: '筛选',

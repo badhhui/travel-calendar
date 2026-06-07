@@ -601,9 +601,9 @@ class AppBottomNav extends StatelessWidget {
                 ),
                 Expanded(
                   child: _NavItem(
-                    icon: Icons.person_outline,
-                    selectedIcon: Icons.person,
-                    label: '我的',
+                    icon: Icons.settings_outlined,
+                    selectedIcon: Icons.settings,
+                    label: '设置',
                     selected: currentIndex == 3,
                     onTap: () => context.go('/profile'),
                   ),

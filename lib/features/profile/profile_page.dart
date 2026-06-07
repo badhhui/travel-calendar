@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
 
 class ProfilePage extends ConsumerWidget {
@@ -11,57 +10,17 @@ class ProfilePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return AppPage(
-      title: '出差日历',
+      title: '设置',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Padding(
             padding: EdgeInsets.fromLTRB(2, 6, 0, 12),
             child: Text(
-              '设置与个人中心',
+              '设置中心',
               style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
             ),
           ),
-          SoftCard(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Container(
-                  width: 80,
-                  height: 68,
-                  decoration: BoxDecoration(
-                    color: AppColors.primarySoft,
-                    borderRadius: BorderRadius.circular(40),
-                  ),
-                  child: const Icon(Icons.person,
-                      color: AppColors.primary, size: 48),
-                ),
-                const SizedBox(width: 18),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('张三',
-                          style: TextStyle(
-                              fontSize: 22, fontWeight: FontWeight.w900)),
-                      SizedBox(height: 4),
-                      Text('138*****1234',
-                          style:
-                              TextStyle(color: AppColors.muted, fontSize: 15)),
-                    ],
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => _showProfileEditor(context),
-                  child: const Text('编辑资料',
-                      style:
-                          TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-                ),
-                const Icon(Icons.chevron_right, color: AppColors.muted),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
           SoftCard(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
             child: Column(
@@ -91,7 +50,7 @@ class ProfilePage extends ConsumerWidget {
                     title: '导入导出',
                     onTap: () => context.push('/settings/import-export')),
                 SettingRow(
-                    icon: Icons.cloud_outlined,
+                    icon: Icons.folder_zip_outlined,
                     title: '备份与恢复',
                     onTap: () => context.push('/settings/backup')),
                 SettingRow(
@@ -107,22 +66,6 @@ class ProfilePage extends ConsumerWidget {
                 ),
               ],
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showProfileEditor(BuildContext context) {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('编辑资料'),
-        content: const Text('当前版本为本地个人工具，资料仅用于展示；后续可接入头像、姓名和手机号的本地保存。'),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('知道了'),
           ),
         ],
       ),
@@ -146,7 +89,7 @@ class ProfilePage extends ConsumerWidget {
             ListTile(
               leading: Icon(Icons.storage_outlined),
               title: Text('本地数据'),
-              subtitle: Text('可在导入导出或备份恢复中迁移'),
+              subtitle: Text('可在导入导出或本地备份中迁移'),
             ),
           ],
         ),

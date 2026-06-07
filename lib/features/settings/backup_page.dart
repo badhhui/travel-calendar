@@ -31,14 +31,13 @@ class BackupPage extends ConsumerWidget {
               children: [
                 Row(
                   children: [
-                    const CircleIcon(
-                        icon: Icons.cloud_upload_outlined, size: 54),
+                    const CircleIcon(icon: Icons.folder_zip_outlined, size: 54),
                     const SizedBox(width: 18),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('云端备份',
+                          const Text('本地备份',
                               style: TextStyle(
                                   fontSize: 20, fontWeight: FontWeight.w900)),
                           const SizedBox(height: 12),
@@ -93,15 +92,8 @@ class BackupPage extends ConsumerWidget {
                   ),
                 ),
                 SettingRow(
-                  icon: Icons.cloud_download_outlined,
-                  title: '从云端恢复',
-                  onTap: () {
-                    _toast(context, '云端恢复暂未配置，请使用本地 JSON 恢复');
-                  },
-                ),
-                SettingRow(
                   icon: Icons.folder_open,
-                  title: '从本地文件恢复',
+                  title: '从备份 JSON 恢复',
                   onTap: () => _showJsonRestore(context, ref),
                   showDivider: false,
                 ),

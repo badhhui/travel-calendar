@@ -114,7 +114,7 @@ class OnboardingPage extends ConsumerWidget {
                   const _FeatureLine(
                       icon: Icons.calendar_month, text: '日历即入口，按项目生成'),
                   const _FeatureLine(
-                      icon: Icons.cloud_upload, text: '备份换机快恢复，统计更清晰'),
+                      icon: Icons.folder_zip_outlined, text: '本地备份快恢复，统计更清晰'),
                   const SizedBox(height: 20),
                   PrimaryButton(
                     label: '开始使用',

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../models/app_models.dart';
 import '../../state/trip_controller.dart';
@@ -15,11 +14,6 @@ class ProjectsPage extends ConsumerWidget {
     final state = ref.watch(tripControllerProvider);
     return AppPage(
       title: '项目管理',
-      leading: IconButton(
-        tooltip: '返回日历',
-        onPressed: () => context.go('/calendar'),
-        icon: const Icon(Icons.chevron_left),
-      ),
       actions: [
         IconButton(
           tooltip: '新增项目',
