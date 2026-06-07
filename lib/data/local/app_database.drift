@@ -1,0 +1,71 @@
+-- Drift/SQLite schema for the offline-first storage layer.
+-- It mirrors the Riverpod prototype models and is ready to be connected to a
+-- generated AppDatabase when Flutter SDK/build_runner is available.
+
+CREATE TABLE trip_records (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  trip_date TEXT NOT NULL UNIQUE,
+  city TEXT NOT NULL DEFAULT '',
+  project TEXT NOT NULL DEFAULT '',
+  allowance_rate REAL NOT NULL DEFAULT 0,
+  allowance_amount REAL NOT NULL DEFAULT 0,
+  reason TEXT NOT NULL DEFAULT '',
+  transport TEXT NOT NULL DEFAULT '',
+  has_accommodation INTEGER NOT NULL DEFAULT 0,
+  note TEXT NOT NULL DEFAULT '',
+  has_overtime INTEGER NOT NULL DEFAULT 0,
+  overtime_hours REAL NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'planned',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX trip_records_month_idx ON trip_records (trip_date);
+CREATE INDEX trip_records_city_idx ON trip_records (city);
+CREATE INDEX trip_records_project_idx ON trip_records (project);
+
+CREATE TABLE projects (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL UNIQUE,
+  default_city TEXT NOT NULL DEFAULT '',
+  allowance_rate REAL NOT NULL DEFAULT 0,
+  overtime_rule TEXT NOT NULL DEFAULT '',
+  overtime_hours REAL NOT NULL DEFAULT 0,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  reason_template TEXT NOT NULL DEFAULT '',
+  transport TEXT NOT NULL DEFAULT '',
+  has_accommodation INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE holiday_rules (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  start_date TEXT NOT NULL,
+  end_date TEXT NOT NULL,
+  is_official INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE overtime_records (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  overtime_date TEXT NOT NULL,
+  project TEXT NOT NULL DEFAULT '',
+  hours REAL NOT NULL DEFAULT 0,
+  trip_record_id INTEGER,
+  note TEXT NOT NULL DEFAULT '',
+  FOREIGN KEY (trip_record_id) REFERENCES trip_records(id) ON DELETE CASCADE
+);
+
+CREATE TABLE settings (
+  key TEXT NOT NULL PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+CREATE TABLE backup_logs (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  backup_time TEXT NOT NULL,
+  method TEXT NOT NULL,
+  file_path TEXT NOT NULL DEFAULT ''
+);
