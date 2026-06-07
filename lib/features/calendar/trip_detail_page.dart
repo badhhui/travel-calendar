@@ -86,41 +86,6 @@ class TripDetailPage extends ConsumerWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    '加班记录',
-                    style: TextStyle(
-                      color:
-                          record.hasOvertime ? AppColors.text : AppColors.muted,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                SoftCard(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                  child: Column(
-                    children: [
-                      _DetailRow(
-                        icon: Icons.access_time,
-                        label: '加班',
-                        value: record.hasOvertime ? '是' : '否',
-                      ),
-                      _DetailRow(
-                        icon: Icons.person_add_alt_1,
-                        label: '加班时长',
-                        value: record.hasOvertime
-                            ? '${record.overtimeHours}h'
-                            : '-',
-                        showDivider: false,
-                      ),
-                    ],
-                  ),
-                ),
                 const SizedBox(height: 16),
                 OutlinedButton(
                   style: OutlinedButton.styleFrom(

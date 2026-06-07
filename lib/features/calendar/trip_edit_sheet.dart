@@ -42,10 +42,8 @@ class _TripEditSheetState extends ConsumerState<TripEditSheet> {
   late final TextEditingController _amountController;
   late final TextEditingController _reasonController;
   late final TextEditingController _transportController;
-  late final TextEditingController _overtimeController;
   late final TextEditingController _noteController;
   bool _hasAccommodation = false;
-  bool _hasOvertime = false;
 
   @override
   void initState() {
@@ -80,13 +78,9 @@ class _TripEditSheetState extends ConsumerState<TripEditSheet> {
           ? (config?.transport ?? '')
           : record.transport,
     );
-    _overtimeController = TextEditingController(
-      text: record.overtimeHours > 0 ? record.overtimeHours.toString() : '',
-    );
     _noteController = TextEditingController(text: record.note);
     _hasAccommodation =
         record.hasAccommodation || (config?.hasAccommodation ?? false);
-    _hasOvertime = record.hasOvertime;
   }
 
   @override
@@ -96,7 +90,6 @@ class _TripEditSheetState extends ConsumerState<TripEditSheet> {
     _amountController.dispose();
     _reasonController.dispose();
     _transportController.dispose();
-    _overtimeController.dispose();
     _noteController.dispose();
     super.dispose();
   }
@@ -143,16 +136,7 @@ class _TripEditSheetState extends ConsumerState<TripEditSheet> {
                               fontSize: 20, fontWeight: FontWeight.w900),
                         ),
                       ),
-                      IconButton(
-                        tooltip: '按项目批量生成',
-                        onPressed: () {
-                          final router = GoRouter.of(context);
-                          Navigator.of(context).pop();
-                          router.push('/batch-generate');
-                        },
-                        icon: const Icon(Icons.open_in_full,
-                            color: AppColors.muted),
-                      ),
+                      const SizedBox(width: 48),
                     ],
                   ),
                   const SizedBox(height: 6),
@@ -168,9 +152,8 @@ class _TripEditSheetState extends ConsumerState<TripEditSheet> {
                       padding: const EdgeInsets.only(top: 2, bottom: 6),
                       child: OutlinedButton.icon(
                         onPressed: () {
-                          final router = GoRouter.of(context);
                           Navigator.of(context).pop();
-                          router.go('/projects');
+                          context.go('/projects');
                         },
                         icon: const Icon(Icons.add),
                         label: const Text('没有项目，去新增项目'),
@@ -229,19 +212,6 @@ class _TripEditSheetState extends ConsumerState<TripEditSheet> {
                     onChanged: (value) =>
                         setState(() => _hasAccommodation = value),
                   ),
-                  _SwitchRow(
-                    label: '是否加班',
-                    value: _hasOvertime,
-                    onChanged: (value) => setState(() => _hasOvertime = value),
-                  ),
-                  if (_hasOvertime)
-                    _TextRow(
-                      label: '加班时长',
-                      controller: _overtimeController,
-                      hint: '1.5',
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
-                    ),
                   _TextRow(
                     label: '备注',
                     controller: _noteController,
@@ -306,8 +276,6 @@ class _TripEditSheetState extends ConsumerState<TripEditSheet> {
       _reasonController.text = config?.reasonTemplate ?? '';
       _transportController.text = config?.transport ?? '';
       _hasAccommodation = config?.hasAccommodation ?? false;
-      _hasOvertime = false;
-      _overtimeController.clear();
       _noteController.clear();
     });
   }
@@ -315,9 +283,6 @@ class _TripEditSheetState extends ConsumerState<TripEditSheet> {
   void _save() {
     final rate = double.tryParse(_rateController.text.trim()) ?? 0;
     final amount = double.tryParse(_amountController.text.trim()) ?? rate;
-    final overtime = _hasOvertime
-        ? (double.tryParse(_overtimeController.text.trim()) ?? 0.0)
-        : 0.0;
     final record = TripRecord(
       date: _date,
       city: _cityController.text.trim(),
@@ -328,8 +293,6 @@ class _TripEditSheetState extends ConsumerState<TripEditSheet> {
       transport: _transportController.text.trim(),
       hasAccommodation: _hasAccommodation,
       note: _noteController.text.trim(),
-      hasOvertime: _hasOvertime && overtime > 0,
-      overtimeHours: overtime,
       status: widget.record?.status ??
           (_date.isBefore(dayOnly(DateTime.now()))
               ? TripStatus.finished

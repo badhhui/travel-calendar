@@ -16,6 +16,7 @@ class AppPage extends StatelessWidget {
     this.bottomNavigationBar,
     this.padding = const EdgeInsets.fromLTRB(14, 4, 14, 18),
     this.scrollable = true,
+    this.showAppBar = true,
   });
 
   final String title;
@@ -25,19 +26,22 @@ class AppPage extends StatelessWidget {
   final Widget? bottomNavigationBar;
   final EdgeInsetsGeometry padding;
   final bool scrollable;
+  final bool showAppBar;
 
   @override
   Widget build(BuildContext context) {
     final content = Padding(padding: padding, child: child);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-        leading: leading,
-        actions: actions,
-      ),
+      appBar: showAppBar
+          ? AppBar(
+              title: Text(title),
+              leading: leading,
+              actions: actions,
+            )
+          : null,
       bottomNavigationBar: bottomNavigationBar,
       body: SafeArea(
-        top: false,
+        top: !showAppBar,
         child: scrollable
             ? SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),

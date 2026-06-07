@@ -3,7 +3,6 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../features/calendar/batch_generate_page.dart';
 import '../features/calendar/calendar_page.dart';
 import '../features/calendar/trip_detail_page.dart';
 import '../features/onboarding/onboarding_page.dart';
@@ -13,7 +12,6 @@ import '../features/settings/backup_page.dart';
 import '../features/settings/holiday_settings_page.dart';
 import '../features/settings/import_export_page.dart';
 import '../features/stats/distribution_stats_page.dart';
-import '../features/stats/overtime_stats_page.dart';
 import '../features/stats/stats_page.dart';
 import '../models/app_models.dart';
 import '../state/trip_controller.dart';
@@ -89,13 +87,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
-        path: '/batch-generate',
-        pageBuilder: (context, state) => _noTransitionPage(
-          state,
-          const BatchGeneratePage(),
-        ),
-      ),
-      GoRoute(
         path: '/stats/city',
         pageBuilder: (context, state) => _noTransitionPage(
           state,
@@ -107,13 +98,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => _noTransitionPage(
           state,
           const DistributionStatsPage(kind: DistributionKind.project),
-        ),
-      ),
-      GoRoute(
-        path: '/stats/overtime',
-        pageBuilder: (context, state) => _noTransitionPage(
-          state,
-          const OvertimeStatsPage(),
         ),
       ),
       GoRoute(

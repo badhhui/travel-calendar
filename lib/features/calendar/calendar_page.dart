@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:table_calendar/table_calendar.dart';
 
 import '../../models/app_models.dart';
@@ -17,143 +16,130 @@ class CalendarPage extends ConsumerWidget {
     final controller = ref.read(tripControllerProvider.notifier);
     final summary = state.summaryForMonth(state.focusedDay);
     return AppPage(
-      title: state.isWeekView ? '日历总览（周视图）' : '日历总览（月视图）',
-      actions: [
-        IconButton(
-          tooltip: '筛选',
-          onPressed: () => context.go('/stats'),
-          icon: const Icon(Icons.filter_alt_outlined),
-        ),
-        IconButton(
-          tooltip: state.isWeekView ? '切换月视图' : '切换周视图',
-          onPressed: controller.toggleCalendarMode,
-          icon: Icon(state.isWeekView
-              ? Icons.calendar_month
-              : Icons.view_week_outlined),
-        ),
-      ],
+      title: '',
+      showAppBar: false,
+      scrollable: false,
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SoftCard(
-            padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
-            child: Column(
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    IconButton(
-                      tooltip: '上个月',
-                      onPressed: () => controller.focusMonth(
-                        DateTime(state.focusedDay.year,
-                            state.focusedDay.month - 1, 1),
+          _MonthSummaryCard(summary: summary),
+          const SizedBox(height: 10),
+          Expanded(
+            child: SoftCard(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final rowHeight =
+                      ((constraints.maxHeight - 98) / 6).clamp(48.0, 64.0);
+                  return Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          IconButton(
+                            tooltip: '上个月',
+                            onPressed: () => controller.focusMonth(
+                              DateTime(state.focusedDay.year,
+                                  state.focusedDay.month - 1, 1),
+                            ),
+                            icon: const Icon(Icons.chevron_left,
+                                color: AppColors.muted),
+                          ),
+                          Text(
+                            monthLabel(state.focusedDay),
+                            style: const TextStyle(
+                                fontSize: 19, fontWeight: FontWeight.w900),
+                          ),
+                          IconButton(
+                            tooltip: '下个月',
+                            onPressed: () => controller.focusMonth(
+                              DateTime(state.focusedDay.year,
+                                  state.focusedDay.month + 1, 1),
+                            ),
+                            icon: const Icon(Icons.chevron_right,
+                                color: AppColors.muted),
+                          ),
+                          const Spacer(),
+                          OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.primary,
+                              side: const BorderSide(color: AppColors.primary),
+                              visualDensity: VisualDensity.compact,
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12)),
+                            ),
+                            onPressed: () {
+                              final today = dayOnly(DateTime.now());
+                              controller.selectDay(today, today);
+                            },
+                            child: const Text('今',
+                                style: TextStyle(fontWeight: FontWeight.w800)),
+                          ),
+                        ],
                       ),
-                      icon: const Icon(Icons.chevron_left,
-                          color: AppColors.muted),
-                    ),
-                    Text(
-                      state.isWeekView
-                          ? '${monthLabel(state.focusedDay)} 第${_weekOfYear(state.focusedDay)}周'
-                          : monthLabel(state.focusedDay),
-                      style: const TextStyle(
-                          fontSize: 20, fontWeight: FontWeight.w900),
-                    ),
-                    IconButton(
-                      tooltip: '下个月',
-                      onPressed: () => controller.focusMonth(
-                        DateTime(state.focusedDay.year,
-                            state.focusedDay.month + 1, 1),
-                      ),
-                      icon: const Icon(Icons.chevron_right,
-                          color: AppColors.muted),
-                    ),
-                    if (!state.isWeekView) ...[
-                      const Spacer(),
-                      OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.primary,
-                          side: const BorderSide(color: AppColors.primary),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12)),
-                        ),
-                        onPressed: () {
-                          final today = dayOnly(DateTime.now());
-                          controller.selectDay(today, today);
+                      TableCalendar<TripRecord>(
+                        locale: 'zh_CN',
+                        firstDay: DateTime(2020),
+                        lastDay: DateTime(2035, 12, 31),
+                        focusedDay: state.focusedDay,
+                        selectedDayPredicate: (day) =>
+                            dateKey(day) == dateKey(state.selectedDay),
+                        calendarFormat: CalendarFormat.month,
+                        startingDayOfWeek: StartingDayOfWeek.monday,
+                        headerVisible: false,
+                        rowHeight: rowHeight,
+                        daysOfWeekHeight: 24,
+                        availableGestures: AvailableGestures.horizontalSwipe,
+                        eventLoader: (day) {
+                          final record = state.recordOn(day);
+                          return record == null ? const [] : [record];
                         },
-                        child: const Text('今',
-                            style: TextStyle(fontWeight: FontWeight.w800)),
+                        onDaySelected: (selectedDay, focusedDay) {
+                          controller.selectDay(selectedDay, focusedDay);
+                        },
+                        onPageChanged: controller.focusMonth,
+                        daysOfWeekStyle: const DaysOfWeekStyle(
+                          weekdayStyle: TextStyle(
+                              color: AppColors.muted,
+                              fontWeight: FontWeight.w800),
+                          weekendStyle: TextStyle(
+                              color: AppColors.muted,
+                              fontWeight: FontWeight.w800),
+                        ),
+                        calendarStyle: const CalendarStyle(
+                          markersMaxCount: 0,
+                          outsideDaysVisible: true,
+                        ),
+                        calendarBuilders: CalendarBuilders(
+                          defaultBuilder: (context, day, focusedDay) =>
+                              _CalendarDayCell(day: day),
+                          todayBuilder: (context, day, focusedDay) =>
+                              _CalendarDayCell(day: day, isToday: true),
+                          selectedBuilder: (context, day, focusedDay) =>
+                              _CalendarDayCell(day: day, selected: true),
+                          outsideBuilder: (context, day, focusedDay) =>
+                              _CalendarDayCell(day: day, outside: true),
+                        ),
+                      ),
+                      const Spacer(),
+                      const Divider(height: 10),
+                      const Wrap(
+                        spacing: 14,
+                        runSpacing: 6,
+                        children: [
+                          LegendDot(color: AppColors.primary, label: '出差'),
+                          LegendDot(color: Color(0xFF48C11F), label: '节假日'),
+                          LegendDot(color: Color(0xFF59BDEB), label: '项目'),
+                          LegendDot(color: AppColors.purple, label: '备注'),
+                        ],
                       ),
                     ],
-                  ],
-                ),
-                const SizedBox(height: 2),
-                TableCalendar<TripRecord>(
-                  locale: 'zh_CN',
-                  firstDay: DateTime(2020),
-                  lastDay: DateTime(2035, 12, 31),
-                  focusedDay: state.focusedDay,
-                  selectedDayPredicate: (day) =>
-                      dateKey(day) == dateKey(state.selectedDay),
-                  calendarFormat: state.isWeekView
-                      ? CalendarFormat.week
-                      : CalendarFormat.month,
-                  startingDayOfWeek: StartingDayOfWeek.monday,
-                  headerVisible: false,
-                  rowHeight: state.isWeekView ? 58 : 72,
-                  daysOfWeekHeight: 28,
-                  availableGestures: AvailableGestures.horizontalSwipe,
-                  eventLoader: (day) {
-                    final record = state.recordOn(day);
-                    return record == null ? const [] : [record];
-                  },
-                  onDaySelected: (selectedDay, focusedDay) {
-                    controller.selectDay(selectedDay, focusedDay);
-                  },
-                  onPageChanged: controller.focusMonth,
-                  daysOfWeekStyle: const DaysOfWeekStyle(
-                    weekdayStyle: TextStyle(
-                        color: AppColors.muted, fontWeight: FontWeight.w800),
-                    weekendStyle: TextStyle(
-                        color: AppColors.muted, fontWeight: FontWeight.w800),
-                  ),
-                  calendarStyle: const CalendarStyle(
-                    markersMaxCount: 0,
-                    outsideDaysVisible: true,
-                  ),
-                  calendarBuilders: CalendarBuilders(
-                    defaultBuilder: (context, day, focusedDay) =>
-                        _CalendarDayCell(day: day),
-                    todayBuilder: (context, day, focusedDay) =>
-                        _CalendarDayCell(day: day, isToday: true),
-                    selectedBuilder: (context, day, focusedDay) =>
-                        _CalendarDayCell(day: day, selected: true),
-                    outsideBuilder: (context, day, focusedDay) =>
-                        _CalendarDayCell(day: day, outside: true),
-                  ),
-                ),
-                const Divider(height: 18),
-                const Wrap(
-                  spacing: 14,
-                  runSpacing: 8,
-                  children: [
-                    LegendDot(color: AppColors.primary, label: '出差'),
-                    LegendDot(color: AppColors.warning, label: '加班'),
-                    LegendDot(color: Color(0xFF48C11F), label: '节假日'),
-                    LegendDot(color: Color(0xFF59BDEB), label: '项目'),
-                    LegendDot(color: AppColors.purple, label: '备注'),
-                  ],
-                ),
-              ],
+                  );
+                },
+              ),
             ),
           ),
-          const SizedBox(height: 14),
-          if (state.isWeekView)
-            _WeekRecordList(
-              records: state.recordsInWeek(state.selectedDay),
-              onOpen: (record) => context.push('/trip/${dateKey(record.date)}'),
-            )
-          else
-            _MonthSummaryCard(summary: summary),
         ],
       ),
     );
@@ -249,10 +235,6 @@ class _CalendarDayCell extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (record != null) _TinyDot(color: AppColors.primary),
-              if (record?.hasOvertime == true) ...[
-                const SizedBox(width: 4),
-                _TinyDot(color: AppColors.warning),
-              ],
               if (holiday != null && !holiday.isOfficial) ...[
                 const SizedBox(width: 4),
                 const _TinyDot(color: AppColors.success),
@@ -302,7 +284,7 @@ class _MonthSummaryCard extends StatelessWidget {
               _SummaryTile(
                   label: '差补金额', value: money(summary.allowanceAmount)),
               const SizedBox(width: 10),
-              _SummaryTile(label: '加班天数', value: '${summary.overtimeDays}天'),
+              _SummaryTile(label: '覆盖城市', value: '${summary.cityCount}个'),
             ],
           ),
         ],
@@ -353,128 +335,4 @@ class _SummaryTile extends StatelessWidget {
       ),
     );
   }
-}
-
-class _WeekRecordList extends StatelessWidget {
-  const _WeekRecordList({
-    required this.records,
-    required this.onOpen,
-  });
-
-  final List<TripRecord> records;
-  final ValueChanged<TripRecord> onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    return SoftCard(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        children: [
-          if (records.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(18),
-              child: Text('本周暂无出差记录', style: TextStyle(color: AppColors.muted)),
-            )
-          else
-            for (final record in records)
-              _WeekRecordTile(record: record, onTap: () => onOpen(record)),
-          const SizedBox(height: 8),
-          const Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 20,
-            runSpacing: 10,
-            children: [
-              LegendDot(color: AppColors.warning, label: '出差中'),
-              LegendDot(color: AppColors.primary, label: '进行中'),
-              LegendDot(color: AppColors.slate, label: '未开始'),
-              LegendDot(color: AppColors.success, label: '已结束'),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _WeekRecordTile extends StatelessWidget {
-  const _WeekRecordTile({
-    required this.record,
-    required this.onTap,
-  });
-
-  final TripRecord record;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = colorForStatus(record.status);
-    return SoftCard(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
-      onTap: onTap,
-      child: Row(
-        children: [
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '${monthDayLabel(record.date)} ${weekdayLabel(record.date)}',
-                        style: TextStyle(
-                          color: record.status == TripStatus.active
-                              ? AppColors.primary
-                              : AppColors.text,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      '${money(record.allowanceRate)}/天',
-                      style: const TextStyle(
-                        color: AppColors.success,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 9),
-                Row(
-                  children: [
-                    Text(record.city,
-                        style: const TextStyle(
-                            fontSize: 15, fontWeight: FontWeight.w800)),
-                    const SizedBox(width: 10),
-                    StatusBadge(
-                        label: record.project, color: AppColors.primary),
-                    const Spacer(),
-                    Text('差补：${money(record.allowanceAmount)}',
-                        style: const TextStyle(color: AppColors.muted)),
-                  ],
-                ),
-                const SizedBox(height: 9),
-                StatusBadge(label: record.status.label, color: color),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-int _weekOfYear(DateTime date) {
-  final firstDay = DateTime(date.year, 1, 1);
-  final dayOfYear = date.difference(firstDay).inDays + 1;
-  return ((dayOfYear + firstDay.weekday - 1) / 7).ceil();
 }

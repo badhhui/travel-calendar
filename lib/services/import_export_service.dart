@@ -19,8 +19,6 @@ class TripImportExportService {
     'reason',
     'transport',
     'has_accommodation',
-    'has_overtime',
-    'overtime_hours',
     'status',
     'note',
   ];
@@ -37,8 +35,6 @@ class TripImportExportService {
             record.reason,
             record.transport,
             record.hasAccommodation ? '1' : '0',
-            record.hasOvertime ? '1' : '0',
-            record.overtimeHours,
             record.status.storageKey,
             record.note,
           ]),
@@ -58,7 +54,6 @@ class TripImportExportService {
           index < row.length ? row[index].toString() : '';
       final rate = double.tryParse(value(3)) ?? 0;
       final amount = double.tryParse(value(4)) ?? rate;
-      final overtimeHours = double.tryParse(value(9)) ?? 0;
       return TripRecord(
         date: DateTime.parse(value(0)),
         city: value(1),
@@ -68,10 +63,8 @@ class TripImportExportService {
         reason: value(5),
         transport: value(6),
         hasAccommodation: value(7) == '1' || value(7).toLowerCase() == 'true',
-        hasOvertime: value(8) == '1' || value(8).toLowerCase() == 'true',
-        overtimeHours: overtimeHours,
-        status: tripStatusFromStorage(value(10)),
-        note: value(11),
+        status: tripStatusFromStorage(value(8)),
+        note: value(9),
       );
     }).toList();
   }
@@ -101,8 +94,6 @@ class TripImportExportService {
         TextCellValue(record.reason),
         TextCellValue(record.transport),
         TextCellValue(record.hasAccommodation ? '1' : '0'),
-        TextCellValue(record.hasOvertime ? '1' : '0'),
-        TextCellValue(record.overtimeHours.toString()),
         TextCellValue(record.status.storageKey),
         TextCellValue(record.note),
       ]);

@@ -19,13 +19,6 @@ class StatsPage extends ConsumerWidget {
     final cityItems = state.distributionByCity(month);
     return AppPage(
       title: '统计总览',
-      actions: [
-        IconButton(
-          tooltip: '筛选',
-          onPressed: () => _showStatMenu(context),
-          icon: const Icon(Icons.filter_alt_outlined, color: AppColors.primary),
-        ),
-      ],
       child: Column(
         children: [
           MonthButton(
@@ -48,11 +41,6 @@ class StatsPage extends ConsumerWidget {
                   icon: Icons.account_balance_wallet,
                   label: '差补金额',
                   value: money(summary.allowanceAmount)),
-              MetricCard(
-                  icon: Icons.access_time,
-                  label: '加班天数',
-                  value: '${summary.overtimeDays}',
-                  suffix: '天'),
               MetricCard(
                   icon: Icons.apartment,
                   label: '覆盖城市',
@@ -141,9 +129,9 @@ class StatsPage extends ConsumerWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: PrimaryButton(
-                  label: '加班统计',
-                  icon: Icons.schedule,
-                  onPressed: () => context.push('/stats/overtime'),
+                  label: '项目统计',
+                  icon: Icons.work_outline,
+                  onPressed: () => context.push('/stats/project'),
                 ),
               ),
             ],
@@ -167,44 +155,6 @@ class StatsPage extends ConsumerWidget {
           .read(tripControllerProvider.notifier)
           .focusMonth(DateTime(picked.year, picked.month, 1));
     }
-  }
-
-  void _showStatMenu(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.location_city),
-              title: const Text('城市统计'),
-              onTap: () {
-                Navigator.of(context).pop();
-                context.push('/stats/city');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.work_outline),
-              title: const Text('项目统计'),
-              onTap: () {
-                Navigator.of(context).pop();
-                context.push('/stats/project');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.schedule),
-              title: const Text('加班统计'),
-              onTap: () {
-                Navigator.of(context).pop();
-                context.push('/stats/overtime');
-              },
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
 

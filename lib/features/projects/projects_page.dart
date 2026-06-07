@@ -113,15 +113,22 @@ class _ProjectCard extends StatelessWidget {
             onTap: onEdit,
           ),
           _ProjectLine(
-            icon: Icons.access_time,
-            label: '加班规则',
-            value: project.overtimeRule,
+            icon: Icons.date_range,
+            label: '项目周期',
+            value: _projectRangeLabel(project),
             onTap: onEdit,
             showDivider: false,
           ),
         ],
       ),
     );
+  }
+
+  String _projectRangeLabel(ProjectConfig project) {
+    if (project.startDate == null || project.endDate == null) {
+      return '未设置';
+    }
+    return '${dateKey(project.startDate!)} 至 ${dateKey(project.endDate!)}';
   }
 }
 
@@ -193,12 +200,12 @@ class _ProjectEditSheetState extends ConsumerState<_ProjectEditSheet> {
   late final TextEditingController _nameController;
   late final TextEditingController _cityController;
   late final TextEditingController _rateController;
-  late final TextEditingController _overtimeRuleController;
-  late final TextEditingController _overtimeHoursController;
   late final TextEditingController _reasonController;
   late final TextEditingController _transportController;
   bool _enabled = true;
   bool _hasAccommodation = false;
+  DateTimeRange? _dateRange;
+  bool _avoidHolidays = true;
 
   @override
   void initState() {
@@ -209,8 +216,6 @@ class _ProjectEditSheetState extends ConsumerState<_ProjectEditSheet> {
           name: '项目${state.projects.length + 1}',
           defaultCity: '',
           allowanceRate: 0,
-          overtimeRule: '',
-          overtimeHours: 0,
           enabled: true,
           reasonTemplate: '',
           transport: '',
@@ -220,13 +225,17 @@ class _ProjectEditSheetState extends ConsumerState<_ProjectEditSheet> {
     _cityController = TextEditingController(text: project.defaultCity);
     _rateController =
         TextEditingController(text: project.allowanceRate.toStringAsFixed(0));
-    _overtimeRuleController = TextEditingController(text: project.overtimeRule);
-    _overtimeHoursController =
-        TextEditingController(text: project.overtimeHours.toString());
     _reasonController = TextEditingController(text: project.reasonTemplate);
     _transportController = TextEditingController(text: project.transport);
     _enabled = project.enabled;
     _hasAccommodation = project.hasAccommodation;
+    if (project.startDate != null && project.endDate != null) {
+      _dateRange = DateTimeRange(
+        start: project.startDate!,
+        end: project.endDate!,
+      );
+    }
+    _avoidHolidays = project.avoidHolidays;
   }
 
   @override
@@ -234,8 +243,6 @@ class _ProjectEditSheetState extends ConsumerState<_ProjectEditSheet> {
     _nameController.dispose();
     _cityController.dispose();
     _rateController.dispose();
-    _overtimeRuleController.dispose();
-    _overtimeHoursController.dispose();
     _reasonController.dispose();
     _transportController.dispose();
     super.dispose();
@@ -278,12 +285,9 @@ class _ProjectEditSheetState extends ConsumerState<_ProjectEditSheet> {
                       label: '差补标准',
                       controller: _rateController,
                       keyboardType: TextInputType.number),
-                  _Field(label: '加班规则', controller: _overtimeRuleController),
-                  _Field(
-                    label: '加班时长',
-                    controller: _overtimeHoursController,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
+                  _ProjectDateRangeRow(
+                    range: _dateRange,
+                    onTap: _pickDateRange,
                   ),
                   _Field(label: '事由模板', controller: _reasonController),
                   _Field(label: '交通工具', controller: _transportController),
@@ -301,6 +305,15 @@ class _ProjectEditSheetState extends ConsumerState<_ProjectEditSheet> {
                     value: _hasAccommodation,
                     onChanged: (value) =>
                         setState(() => _hasAccommodation = value),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('排除节假日',
+                        style: TextStyle(fontWeight: FontWeight.w800)),
+                    subtitle: const Text('创建项目时自动生成记录会跳过节假日'),
+                    value: _avoidHolidays,
+                    onChanged: (value) =>
+                        setState(() => _avoidHolidays = value),
                   ),
                   const SizedBox(height: 10),
                   if (widget.project != null) ...[
@@ -332,20 +345,50 @@ class _ProjectEditSheetState extends ConsumerState<_ProjectEditSheet> {
           : _nameController.text.trim(),
       defaultCity: _cityController.text.trim(),
       allowanceRate: double.tryParse(_rateController.text.trim()) ?? 0,
-      overtimeRule: _overtimeRuleController.text.trim(),
-      overtimeHours: double.tryParse(_overtimeHoursController.text.trim()) ?? 0,
       enabled: _enabled,
       reasonTemplate: _reasonController.text.trim(),
       transport: _transportController.text.trim(),
       hasAccommodation: _hasAccommodation,
+      startDate: _dateRange?.start,
+      endDate: _dateRange?.end,
+      avoidHolidays: _avoidHolidays,
     );
     final controller = ref.read(tripControllerProvider.notifier);
     if (widget.project == null) {
       controller.addProject(project);
+      if (_dateRange != null) {
+        controller.batchGenerate(
+          BatchGenerateDraft(
+            project: project.name,
+            city: project.defaultCity,
+            start: _dateRange!.start,
+            end: _dateRange!.end,
+            weekdays: const {1, 2, 3, 4, 5, 6, 7},
+            allowanceRate: project.allowanceRate,
+            reason: project.reasonTemplate,
+            transport: project.transport,
+            hasAccommodation: project.hasAccommodation,
+            avoidHolidays: project.avoidHolidays,
+          ),
+        );
+      }
     } else {
       controller.replaceProject(widget.project!.name, project);
     }
     Navigator.of(context).pop();
+  }
+
+  Future<void> _pickDateRange() async {
+    final now = dayOnly(DateTime.now());
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2035),
+      initialDateRange: _dateRange ?? DateTimeRange(start: now, end: now),
+    );
+    if (picked != null) {
+      setState(() => _dateRange = picked);
+    }
   }
 
   Future<void> _delete() async {
@@ -372,6 +415,44 @@ class _ProjectEditSheetState extends ConsumerState<_ProjectEditSheet> {
           .deleteProject(widget.project!.name);
       Navigator.of(context).pop();
     }
+  }
+}
+
+class _ProjectDateRangeRow extends StatelessWidget {
+  const _ProjectDateRangeRow({
+    required this.range,
+    required this.onTap,
+  });
+
+  final DateTimeRange? range;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final value = range == null
+        ? '请选择'
+        : '${dateKey(range!.start)} 至 ${dateKey(range!.end)}';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: InputDecorator(
+          decoration: const InputDecoration(labelText: '日期范围'),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  value,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: AppColors.muted),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

@@ -69,8 +69,6 @@ class TripRecord {
     required this.transport,
     required this.hasAccommodation,
     required this.note,
-    required this.hasOvertime,
-    required this.overtimeHours,
     required this.status,
   });
 
@@ -85,8 +83,6 @@ class TripRecord {
       transport: '',
       hasAccommodation: false,
       note: '',
-      hasOvertime: false,
-      overtimeHours: 0,
       status: TripStatus.planned,
     );
   }
@@ -100,8 +96,6 @@ class TripRecord {
   final String transport;
   final bool hasAccommodation;
   final String note;
-  final bool hasOvertime;
-  final double overtimeHours;
   final TripStatus status;
 
   bool get hasTrip => city.trim().isNotEmpty || project.trim().isNotEmpty;
@@ -116,8 +110,6 @@ class TripRecord {
     String? transport,
     bool? hasAccommodation,
     String? note,
-    bool? hasOvertime,
-    double? overtimeHours,
     TripStatus? status,
   }) {
     return TripRecord(
@@ -130,8 +122,6 @@ class TripRecord {
       transport: transport ?? this.transport,
       hasAccommodation: hasAccommodation ?? this.hasAccommodation,
       note: note ?? this.note,
-      hasOvertime: hasOvertime ?? this.hasOvertime,
-      overtimeHours: overtimeHours ?? this.overtimeHours,
       status: status ?? this.status,
     );
   }
@@ -146,8 +136,6 @@ class TripRecord {
         'transport': transport,
         'hasAccommodation': hasAccommodation,
         'note': note,
-        'hasOvertime': hasOvertime,
-        'overtimeHours': overtimeHours,
         'status': status.storageKey,
       };
 
@@ -162,8 +150,6 @@ class TripRecord {
       transport: json['transport'] as String? ?? '',
       hasAccommodation: json['hasAccommodation'] as bool? ?? false,
       note: json['note'] as String? ?? '',
-      hasOvertime: json['hasOvertime'] as bool? ?? false,
-      overtimeHours: (json['overtimeHours'] as num?)?.toDouble() ?? 0,
       status: tripStatusFromStorage(json['status'] as String?),
     );
   }
@@ -174,45 +160,49 @@ class ProjectConfig {
     required this.name,
     required this.defaultCity,
     required this.allowanceRate,
-    required this.overtimeRule,
-    required this.overtimeHours,
     required this.enabled,
     required this.reasonTemplate,
     required this.transport,
     required this.hasAccommodation,
+    this.startDate,
+    this.endDate,
+    this.avoidHolidays = true,
   });
 
   final String name;
   final String defaultCity;
   final double allowanceRate;
-  final String overtimeRule;
-  final double overtimeHours;
   final bool enabled;
   final String reasonTemplate;
   final String transport;
   final bool hasAccommodation;
+  final DateTime? startDate;
+  final DateTime? endDate;
+  final bool avoidHolidays;
 
   ProjectConfig copyWith({
     String? name,
     String? defaultCity,
     double? allowanceRate,
-    String? overtimeRule,
-    double? overtimeHours,
     bool? enabled,
     String? reasonTemplate,
     String? transport,
     bool? hasAccommodation,
+    DateTime? startDate,
+    DateTime? endDate,
+    bool? avoidHolidays,
   }) {
     return ProjectConfig(
       name: name ?? this.name,
       defaultCity: defaultCity ?? this.defaultCity,
       allowanceRate: allowanceRate ?? this.allowanceRate,
-      overtimeRule: overtimeRule ?? this.overtimeRule,
-      overtimeHours: overtimeHours ?? this.overtimeHours,
       enabled: enabled ?? this.enabled,
       reasonTemplate: reasonTemplate ?? this.reasonTemplate,
       transport: transport ?? this.transport,
       hasAccommodation: hasAccommodation ?? this.hasAccommodation,
+      startDate: startDate ?? this.startDate,
+      endDate: endDate ?? this.endDate,
+      avoidHolidays: avoidHolidays ?? this.avoidHolidays,
     );
   }
 
@@ -220,12 +210,13 @@ class ProjectConfig {
         'name': name,
         'defaultCity': defaultCity,
         'allowanceRate': allowanceRate,
-        'overtimeRule': overtimeRule,
-        'overtimeHours': overtimeHours,
         'enabled': enabled,
         'reasonTemplate': reasonTemplate,
         'transport': transport,
         'hasAccommodation': hasAccommodation,
+        'startDate': startDate == null ? null : dateKey(startDate!),
+        'endDate': endDate == null ? null : dateKey(endDate!),
+        'avoidHolidays': avoidHolidays,
       };
 
   factory ProjectConfig.fromJson(Map<String, dynamic> json) {
@@ -233,12 +224,13 @@ class ProjectConfig {
       name: json['name'] as String? ?? '',
       defaultCity: json['defaultCity'] as String? ?? '',
       allowanceRate: (json['allowanceRate'] as num?)?.toDouble() ?? 0,
-      overtimeRule: json['overtimeRule'] as String? ?? '工作日晚1h',
-      overtimeHours: (json['overtimeHours'] as num?)?.toDouble() ?? 0,
       enabled: json['enabled'] as bool? ?? true,
       reasonTemplate: json['reasonTemplate'] as String? ?? '',
       transport: json['transport'] as String? ?? '高铁',
       hasAccommodation: json['hasAccommodation'] as bool? ?? false,
+      startDate: DateTime.tryParse(json['startDate'] as String? ?? ''),
+      endDate: DateTime.tryParse(json['endDate'] as String? ?? ''),
+      avoidHolidays: json['avoidHolidays'] as bool? ?? true,
     );
   }
 }
@@ -331,15 +323,11 @@ class MonthlySummary {
   const MonthlySummary({
     required this.tripDays,
     required this.allowanceAmount,
-    required this.overtimeDays,
-    required this.overtimeHours,
     required this.cityCount,
   });
 
   final int tripDays;
   final double allowanceAmount;
-  final int overtimeDays;
-  final double overtimeHours;
   final int cityCount;
 }
 
@@ -354,7 +342,6 @@ class BatchGenerateDraft {
     required this.reason,
     required this.transport,
     required this.hasAccommodation,
-    required this.useProjectOvertime,
     required this.avoidHolidays,
   });
 
@@ -367,7 +354,6 @@ class BatchGenerateDraft {
   final String reason;
   final String transport;
   final bool hasAccommodation;
-  final bool useProjectOvertime;
   final bool avoidHolidays;
 }
 

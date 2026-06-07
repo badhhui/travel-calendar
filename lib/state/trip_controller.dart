@@ -19,7 +19,6 @@ class TripCalendarState {
     required this.onboarded,
     required this.selectedDay,
     required this.focusedDay,
-    required this.isWeekView,
     required this.records,
     required this.projects,
     required this.holidays,
@@ -29,7 +28,6 @@ class TripCalendarState {
   final bool onboarded;
   final DateTime selectedDay;
   final DateTime focusedDay;
-  final bool isWeekView;
   final Map<String, TripRecord> records;
   final List<ProjectConfig> projects;
   final List<HolidayRule> holidays;
@@ -41,10 +39,52 @@ class TripCalendarState {
       onboarded: false,
       selectedDay: today,
       focusedDay: today,
-      isWeekView: false,
       records: const {},
       projects: const [],
-      holidays: const [],
+      holidays: [
+        HolidayRule(
+          name: '元旦节',
+          start: DateTime(2026, 1, 1),
+          end: DateTime(2026, 1, 3),
+          isOfficial: true,
+        ),
+        HolidayRule(
+          name: '春节',
+          start: DateTime(2026, 2, 15),
+          end: DateTime(2026, 2, 23),
+          isOfficial: true,
+        ),
+        HolidayRule(
+          name: '清明节',
+          start: DateTime(2026, 4, 4),
+          end: DateTime(2026, 4, 6),
+          isOfficial: true,
+        ),
+        HolidayRule(
+          name: '劳动节',
+          start: DateTime(2026, 5, 1),
+          end: DateTime(2026, 5, 5),
+          isOfficial: true,
+        ),
+        HolidayRule(
+          name: '端午节',
+          start: DateTime(2026, 6, 19),
+          end: DateTime(2026, 6, 21),
+          isOfficial: true,
+        ),
+        HolidayRule(
+          name: '中秋节',
+          start: DateTime(2026, 9, 25),
+          end: DateTime(2026, 9, 27),
+          isOfficial: true,
+        ),
+        HolidayRule(
+          name: '国庆节',
+          start: DateTime(2026, 10, 1),
+          end: DateTime(2026, 10, 7),
+          isOfficial: true,
+        ),
+      ],
       backupLogs: const [],
     );
   }
@@ -53,7 +93,6 @@ class TripCalendarState {
     bool? onboarded,
     DateTime? selectedDay,
     DateTime? focusedDay,
-    bool? isWeekView,
     Map<String, TripRecord>? records,
     List<ProjectConfig>? projects,
     List<HolidayRule>? holidays,
@@ -63,7 +102,6 @@ class TripCalendarState {
       onboarded: onboarded ?? this.onboarded,
       selectedDay: selectedDay ?? this.selectedDay,
       focusedDay: focusedDay ?? this.focusedDay,
-      isWeekView: isWeekView ?? this.isWeekView,
       records: records ?? this.records,
       projects: projects ?? this.projects,
       holidays: holidays ?? this.holidays,
@@ -106,14 +144,10 @@ class TripCalendarState {
         .map((record) => record.city)
         .where((city) => city.isNotEmpty)
         .toSet();
-    final overtimeItems = items.where((record) => record.hasOvertime).toList();
     return MonthlySummary(
       tripDays: items.length,
       allowanceAmount:
           items.fold<double>(0, (sum, item) => sum + item.allowanceAmount),
-      overtimeDays: overtimeItems.length,
-      overtimeHours: overtimeItems.fold<double>(
-          0, (sum, item) => sum + item.overtimeHours),
       cityCount: cities.length,
     );
   }
@@ -148,9 +182,6 @@ class TripCalendarState {
     return items;
   }
 
-  List<TripRecord> overtimeRecords(DateTime month) =>
-      recordsInMonth(month).where((record) => record.hasOvertime).toList();
-
   Map<int, double> dailyAllowanceTrend(DateTime month) {
     final days = DateTime(month.year, month.month + 1, 0).day;
     final values = {for (var day = 1; day <= days; day++) day: 0.0};
@@ -165,7 +196,6 @@ class TripCalendarState {
         'onboarded': onboarded,
         'selectedDay': dateKey(selectedDay),
         'focusedDay': dateKey(focusedDay),
-        'isWeekView': isWeekView,
         'records': records.values.map((record) => record.toJson()).toList(),
         'projects': projects.map((project) => project.toJson()).toList(),
         'holidays': holidays.map((holiday) => holiday.toJson()).toList(),
@@ -183,7 +213,6 @@ class TripCalendarState {
           DateTime.now(),
       focusedDay: DateTime.tryParse(json['focusedDay'] as String? ?? '') ??
           DateTime.now(),
-      isWeekView: json['isWeekView'] as bool? ?? false,
       records: {for (final item in records) dateKey(item.date): item},
       projects: (json['projects'] as List<dynamic>? ?? [])
           .whereType<Map<String, dynamic>>()
@@ -231,11 +260,6 @@ class TripController extends StateNotifier<TripCalendarState> {
 
   void focusMonth(DateTime focusedDay) {
     state = state.copyWith(focusedDay: focusedDay);
-  }
-
-  void toggleCalendarMode() {
-    state = state.copyWith(isWeekView: !state.isWeekView);
-    _persist();
   }
 
   void saveRecord(TripRecord record) {
@@ -293,7 +317,6 @@ class TripController extends StateNotifier<TripCalendarState> {
   }
 
   void batchGenerate(BatchGenerateDraft draft) {
-    final config = state.projectByName(draft.project);
     final next = Map<String, TripRecord>.from(state.records);
     var cursor = dayOnly(draft.start);
     final end = dayOnly(draft.end);
@@ -302,8 +325,6 @@ class TripController extends StateNotifier<TripCalendarState> {
       final skippedByHoliday =
           draft.avoidHolidays && state.holidayOn(cursor) != null;
       if (!skippedByWeekday && !skippedByHoliday) {
-        final overtimeHours =
-            draft.useProjectOvertime ? (config?.overtimeHours ?? 0.0) : 0.0;
         final record = TripRecord(
           date: cursor,
           city: draft.city,
@@ -314,8 +335,6 @@ class TripController extends StateNotifier<TripCalendarState> {
           transport: draft.transport,
           hasAccommodation: draft.hasAccommodation,
           note: '',
-          hasOvertime: overtimeHours > 0,
-          overtimeHours: overtimeHours,
           status: cursor.isBefore(DateTime.now())
               ? TripStatus.finished
               : TripStatus.planned,
@@ -331,6 +350,21 @@ class TripController extends StateNotifier<TripCalendarState> {
 
   void addHoliday(HolidayRule holiday) {
     state = state.copyWith(holidays: [...state.holidays, holiday]);
+    _persist();
+  }
+
+  void updateHoliday(HolidayRule oldHoliday, HolidayRule nextHoliday) {
+    state = state.copyWith(
+      holidays: [
+        for (final item in state.holidays)
+          if (item.name == oldHoliday.name &&
+              dateKey(item.start) == dateKey(oldHoliday.start) &&
+              dateKey(item.end) == dateKey(oldHoliday.end))
+            nextHoliday
+          else
+            item,
+      ],
+    );
     _persist();
   }
 
@@ -370,7 +404,7 @@ class TripController extends StateNotifier<TripCalendarState> {
 }
 
 class TripStorage {
-  static const _key = 'travel_calendar_state_v2';
+  static const _key = 'travel_calendar_state_v3';
 
   Future<TripCalendarState?> load() async {
     final prefs = await SharedPreferences.getInstance();

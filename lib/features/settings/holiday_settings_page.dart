@@ -24,13 +24,6 @@ class HolidaySettingsPage extends ConsumerWidget {
         onPressed: () => context.pop(),
         icon: const Icon(Icons.chevron_left),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => _showEditHint(context),
-          child: const Text('编辑',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-        ),
-      ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -62,7 +55,10 @@ class HolidaySettingsPage extends ConsumerWidget {
                     _HolidayLine(
                       holiday: official[index],
                       onTap: () =>
-                          _confirmDeleteHoliday(context, ref, official[index]),
+                          _editHolidayRange(context, ref, official[index]),
+                      onDelete: () => ref
+                          .read(tripControllerProvider.notifier)
+                          .deleteHoliday(official[index]),
                       showDivider: index != official.length - 1,
                     ),
               ],
@@ -87,7 +83,10 @@ class HolidaySettingsPage extends ConsumerWidget {
                     _HolidayLine(
                       holiday: custom[index],
                       onTap: () =>
-                          _confirmDeleteHoliday(context, ref, custom[index]),
+                          _editHolidayRange(context, ref, custom[index]),
+                      onDelete: () => ref
+                          .read(tripControllerProvider.notifier)
+                          .deleteHoliday(custom[index]),
                       showDivider: index != custom.length - 1,
                     ),
               ],
@@ -158,46 +157,27 @@ class HolidaySettingsPage extends ConsumerWidget {
     }
   }
 
-  void _showEditHint(BuildContext context) {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('管理节假日'),
-        content: const Text('点击任意节假日条目可删除该规则；点击底部按钮可新增自定义节假日。'),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('知道了'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _confirmDeleteHoliday(
+  Future<void> _editHolidayRange(
     BuildContext context,
     WidgetRef ref,
     HolidayRule holiday,
   ) async {
-    final confirmed = await showDialog<bool>(
+    final picked = await showDateRangePicker(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('删除节假日'),
-        content: Text('确定删除「${holiday.name}」吗？'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('删除'),
-          ),
-        ],
-      ),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2035),
+      initialDateRange: DateTimeRange(start: holiday.start, end: holiday.end),
     );
-    if (confirmed == true) {
-      ref.read(tripControllerProvider.notifier).deleteHoliday(holiday);
+    if (picked != null) {
+      ref.read(tripControllerProvider.notifier).updateHoliday(
+            holiday,
+            HolidayRule(
+              name: holiday.name,
+              start: picked.start,
+              end: picked.end,
+              isOfficial: holiday.isOfficial,
+            ),
+          );
     }
   }
 }
@@ -206,47 +186,72 @@ class _HolidayLine extends StatelessWidget {
   const _HolidayLine({
     required this.holiday,
     required this.onTap,
+    required this.onDelete,
     required this.showDivider,
   });
 
   final HolidayRule holiday;
   final VoidCallback onTap;
+  final VoidCallback onDelete;
   final bool showDivider;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Row(
-              children: [
-                const CircleIcon(icon: Icons.calendar_month, size: 40),
-                const SizedBox(width: 18),
-                Expanded(
-                  child: Text(
-                    holiday.name,
-                    style: const TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.w900),
+        Dismissible(
+          key: ValueKey(
+              '${holiday.name}-${dateKey(holiday.start)}-${dateKey(holiday.end)}'),
+          direction: DismissDirection.endToStart,
+          background: Container(
+            alignment: Alignment.centerRight,
+            padding: const EdgeInsets.only(right: 18),
+            color: AppColors.danger,
+            child: const Icon(Icons.delete_outline, color: Colors.white),
+          ),
+          onDismissed: (_) => onDelete(),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Row(
+                children: [
+                  CircleIcon(icon: _holidayIcon(holiday.name), size: 40),
+                  const SizedBox(width: 18),
+                  Expanded(
+                    child: Text(
+                      holiday.name,
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w900),
+                    ),
                   ),
-                ),
-                Text(
-                  holiday.rangeLabel,
-                  style: const TextStyle(
-                      color: AppColors.muted,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800),
-                ),
-                const Icon(Icons.chevron_right, color: AppColors.muted),
-              ],
+                  Text(
+                    holiday.rangeLabel,
+                    style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800),
+                  ),
+                  const Icon(Icons.chevron_right, color: AppColors.muted),
+                ],
+              ),
             ),
           ),
         ),
         if (showDivider) const Divider(indent: 66),
       ],
     );
+  }
+
+  IconData _holidayIcon(String name) {
+    if (name.contains('元旦')) return Icons.celebration_outlined;
+    if (name.contains('春节')) return Icons.local_fire_department_outlined;
+    if (name.contains('清明')) return Icons.spa_outlined;
+    if (name.contains('劳动')) return Icons.construction_outlined;
+    if (name.contains('端午')) return Icons.sailing_outlined;
+    if (name.contains('中秋')) return Icons.nightlight_round;
+    if (name.contains('国庆')) return Icons.flag_outlined;
+    return Icons.event_outlined;
   }
 }
