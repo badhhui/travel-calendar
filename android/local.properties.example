@@ -1,4 +1,4 @@
-sdk.dir=C:\\Users\\hhui\\AppData\\Local\\Android\\Sdk
+sdk.dir=C:\\path\\to\\Android\\Sdk
 flutter.sdk=C:\\path\\to\\flutter
 flutter.buildMode=debug
 flutter.versionName=1.0.0
